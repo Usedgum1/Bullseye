@@ -40,7 +40,7 @@ function evaluate(training,windows){
   const error=f=>candidates.reduce((s,r)=>s+(f(r)-Number(r.result==='down'))**2,0)
   const sets=weights.map(weight=>rank(candidates,weight))
   assert.deepEqual(sets[0].map(r=>r.k),rows.slice(0,10).map(r=>r.k))
-  return {from,to,n:rows.length,error:error(r=>r.risk),ref:error(()=>base),scores:sets.map(countFirst),sets}
+  return {from,to,candidates,n:rows.length,error:error(r=>r.risk),ref:error(()=>base),scores:sets.map(countFirst),sets}
  })
 }
 function summarize(windows,index){
@@ -55,7 +55,7 @@ function summarize(windows,index){
  const n=sum(w=>w.n)
  return {n,picks:windows.length*10,scores,brier:sum(w=>w.error)/n,ref:sum(w=>w.ref)/n,interval:[samples[250],samples[9749]],wins:diff.filter(x=>x>0).length,losses:diff.filter(x=>x<0).length}
 }
-function run(){
+function run(onForecasts){
  const a=expandArchive(require('./src/history.json'))
  const all=require('./src/trials.json').map(({from,to,rows})=>{
   const i=a.dates.indexOf(from)
@@ -76,6 +76,7 @@ function run(){
  const test=evaluate(all.filter(w=>w.to<'2025'),all.filter(w=>w.from>='2025'))
  const periods={tune:summarize(tune,index),later:summarize(test,index)}
  for(const year of ['2025','2026'])periods[year]=summarize(test.filter(w=>w.from.startsWith(year)),index)
+ if(onForecasts)onForecasts([...tune,...test])
  const windows=[...tune,...test].map(({from,to,sets})=>({from,to,lists:[sets[0],sets[index]]}))
  const baseline=require('./src/first-results.json').periods.later.models[0]
  for(const key of ['hits','down','timeout'])assert.equal(periods.later.scores[0][key],baseline[key])
@@ -86,4 +87,4 @@ if(require.main===module){
  console.log(data.index,JSON.stringify(data.periods))
  require('fs').writeFileSync('src/risk-results.json',JSON.stringify(data))
 }
-module.exports={features,rank,fit}
+module.exports={run,features,rank,fit}
