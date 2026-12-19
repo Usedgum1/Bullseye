@@ -5,10 +5,15 @@ function rowStamp(k){
  const label=custom.has(k)?'CSV':failed.has(k)?'Saved':!feeds[k]?'Snapshot':feeds[k].partial?'Intraday':'Close'
  return label+' · '+date(stocks[k][1].at(-1)[0],{month:'short',day:'numeric'})
 }
+function tableStamp(k){
+ const common=!['favorites','loaded'].includes($('scope').value)&&stocks[k][1].at(-1)[0]===latestDay
+ if(common&&feeds[k]&&!feeds[k].partial&&!failed.has(k)&&!custom.has(k))return ''
+ return '<small class="stamp">'+rowStamp(k)+'</small>'
+}
 function statusLabel(k){
  const f=feeds[k]
  if(custom.has(k))return rowStamp(k)
- const info=f?(f.partial?'Provisional':'Last quote')+' · '+new Date(f.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'<br>'+f.exchange+' · May be delayed':rowStamp(k)
+ const info=f?(f.partial?'Provisional · ':'')+new Date(f.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'<br>'+f.exchange+' · May be delayed':rowStamp(k)
  return '<span>'+info+(failed.has(k)?'<br>Refresh failed · Saved prices':!f?' · Checking…':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
 }
 async function api(path){
@@ -108,14 +113,15 @@ function rankedKeys(){
  if($('lift').checked)keys=keys.filter(k=>Math.round(models[k].prob*100)>Math.round(models[k].base*100))
  keys=tableRows(keys,models,stocks,$('tableSearch').value,screenSort,descending)
  $('runEdit').textContent='+'+target+'% in '+days+' trading days'
- $('universe').textContent=market?count+' scored · '+total+' unique US movers'+(latestDay?' · '+date(latestDay):''):count+' loaded · Includes saved prices'
+ $('universe').textContent=market?count+' stocks'+(latestDay?' · '+date(latestDay):''):count+' loaded · Saved prices included'
  $('scanNow').disabled=scanning
  $('scanNow').textContent=scanning?'Scanning…':'Scan now'
+ $('done').parentElement.hidden=!scanning
  $('done').style.width=(total?100*completed/total:0)+'%'
- const summary=scanning?'Scanning '+completed+' of '+total:lastScan?'Scanned '+lastScan+' · Updates every 5 min':'Checking market lists…'
+ const summary=scanning?completed+' / '+total:lastScan?'Updated '+lastScan:'Checking market lists…'
  const extra=missingLists.length?' · Missing '+missingLists.join(', ').replaceAll('_',' '):''
  const status=problem||(summary+extra+(skipped?' · '+skipped+' skipped':''))
- $('scanStatus').textContent=status+(!keys.length&&!scanning&&(lastScan||problem)?' · No matches':$('lift').checked?' · '+keys.length+(keys.length===1?' match':' matches'):'')
+ $('scanStatus').textContent=market?status:''
  return keys
 }
 $('jump').onclick=()=>$('screen').scrollIntoView({block:'start'})

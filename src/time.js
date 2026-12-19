@@ -74,14 +74,14 @@ function timePage(on){
 $('timeTab').onclick=()=>timePage(true)
 $('overview').onclick=()=>timePage(false)
 $('jump').onclick=()=>{timePage(false);$('screen').scrollIntoView({block:'start'})}
-$('rules').onclick=()=>show('How replay works','<p>Each replay uses the latest session on or before your chosen date. Rankings use only closes through that session. A run requires at least one subsequent close at or above the target.</p><p>Movers combine up to 100 most active stocks by share volume, 100 biggest gainers and 100 biggest decliners from that day’s S&amp;P 500 membership. The original 18 are a fixed comparison group. Neither recreates the exact Yahoo market-wide list.</p><p>Each stock needs at least 250 consecutive closes, or the window length plus 110 if greater. Missing or incomplete outcomes are excluded from accuracy calculations. Forecasts are retrospective, using currently available historical data.</p><p>The score is the mean squared difference between probabilities and outcomes (Brier score). Lower is better. The benchmark uses historical hit rates at the same horizon. Longer windows are experimental.</p>')
+$('rules').onclick=()=>show('How replay works','<p>Prices stay hidden until you reveal results. Non-trading dates use the preceding close.</p><p>Each replay uses the latest session on or before your chosen date. Rankings use only closes through that session. A run requires at least one subsequent close at or above the target.</p><p>Movers combine up to 100 most active stocks by share volume, 100 biggest gainers and 100 biggest decliners from that day’s S&amp;P 500 membership. The original 18 are a fixed comparison group. Neither recreates the exact Yahoo market-wide list.</p><p>Each stock needs at least 250 consecutive closes, or the window length plus 110 if greater. Missing or incomplete outcomes are excluded from accuracy calculations. Forecasts are retrospective, using currently available historical data.</p><p>The score is the mean squared difference between probabilities and outcomes (Brier score). Lower is better. The benchmark uses historical hit rates at the same horizon. Longer windows are experimental.</p>')
 function resetReplay(){
  const through=$('horizon').value==='date'
  $('untilBox').hidden=!through;$('until').disabled=!through;$('until').required=through
  run=results=null;limit=10
  if(!archive)return
- $('tmNote').textContent='Available '+date(archive.dates[249])+' – '+date(archive.dates.at(-1))+' · Non-trading dates use the preceding close.'
- $('replayBody').innerHTML='<article class="tmEmpty"><svg viewBox="0 0 76 52" fill="none" stroke="#ae9bff" stroke-width="3" stroke-linecap="round"><path d="M13 18a21 21 0 1 1 1 20M13 7v12h12M34 13v14l10 5"/><path d="M4 28h14M8 36h9" opacity=".6"/></svg><h2>Ready to replay</h2><p>Run the screener to lock in the rankings. Future prices stay hidden until you reveal the results.</p></article>'
+ $('tmNote').textContent='History · '+date(archive.dates[249])+' – '+date(archive.dates.at(-1))
+ $('replayBody').replaceChildren()
 }
 $('replayForm').oninput=resetReplay
 $('replayForm').onsubmit=async e=>{

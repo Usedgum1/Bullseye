@@ -9,7 +9,7 @@ function selectLab(on){
  $('indicatorMode').setAttribute('aria-pressed',false);$('indicatorView').hidden=true
  $('singleReplay').hidden=on;$('lab').hidden=!on
  $('singleMode').setAttribute('aria-pressed',!on);$('labMode').setAttribute('aria-pressed',on)
- document.querySelector('.tmTitle p').textContent=on?'Change the model weights and compare the same historical screens.':'Rank stocks at a past close, then reveal what happened.'
+
  $('rules').hidden=on
  if(on)loadLab()
 }
@@ -61,7 +61,7 @@ function paintLab(){
   const other=test.windows[i],diff=other.hits-v.hits
   return '<tr><td><button data-index="'+i+'">'+date(v.from)+'</button></td><td>'+date(v.to)+'</td><td>'+v.hits+'/'+v.selected+'</td><td>'+other.hits+'/'+other.selected+'</td><td class="'+(diff>0?'gain':diff<0?'loss':'')+'">'+(diff>0?'+':'')+diff+'</td><td>'+(v.error/v.count).toFixed(4)+'</td><td>'+(other.error/other.count).toFixed(4)+'</td></tr>'
  }).join('')
- $('labDetail').innerHTML='<div class="tmBar"><div><h2>Window results</h2><p>Select a start date to compare picks.</p></div>'+selector+'</div><p class="tmMessage">'+(customMix?'Custom mix · These results are exploratory. Changing weights here leaves the live screener unchanged.':'The tested mix was selected on 2023–24 by lowest Brier score. The 2025 and 2026 results were evaluated afterward.')+'</p><div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>Live hits</th><th>Test hits</th><th>Difference</th><th>Live Brier</th><th>Test Brier</th></tr></thead><tbody>'+details+'</tbody></table></div>'
+ $('labDetail').innerHTML='<div class="tmBar"><div><h2>Window results</h2></div>'+selector+'</div><p class="tmMessage">'+(customMix?'Custom mix · Exploratory only':'Tuned on 2023–24 · Tested on 2025–26')+'</p><div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>Live hits</th><th>Test hits</th><th>Difference</th><th>Live Brier</th><th>Test Brier</th></tr></thead><tbody>'+details+'</tbody></table></div>'
  $('labPeriod').onchange=e=>{periodKey=e.target.value;paintLab()}
  $('labTop').onchange=e=>{pickCount=+e.target.value;paintLab()}
  $('labDetail').onclick=e=>{

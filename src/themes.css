@@ -36,3 +36,6 @@ html[data-theme=black]{--accent:white;background:black}
 #list .bar i{background:var(--runColor)}
 [data-theme=black] .gauge path:first-of-type{stroke:#333}
 [data-theme=black] .gauge g{fill:#bbb}
+
+[data-theme=black] :is(.link,#scanNow:not(:disabled)){background:#ededed;color:#121212}
+[data-theme=black] :is(.link,#scanNow:not(:disabled)):hover{background:white}

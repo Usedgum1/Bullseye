@@ -18,9 +18,9 @@
    const cells=['2024','2025','2026','later'].map(y=>'<td>'+format(score(period(y,g),k,min,max))+'</td>').join('')
    return '<tr><td><button data-group="'+g+'" aria-pressed="'+(String(g)===$('comboMarket').value)+'">'+label(g)+'</button></td>'+cells+'<td>'+s.active+' / '+s.total+'</td><td>'+format(score(later,k,min,100))+'</td></tr>'
   })
-  $('conditionRows').innerHTML='<div class="scroll"><table><thead><tr><th>Condition</th><th>2024 tuning</th><th>2025</th><th>2026</th><th>2025–26</th><th>Active screens¹</th><th>Without cap¹</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+msg('¹ 2025–26 only. Active screens had at least one pick. A dash means no picks. Select a condition to filter the grid. The 2024 comparison flagged '+prior.map(i=>names[i].toLowerCase()).join(' and ')+'. This is an exploratory test.')
+  $('conditionRows').innerHTML='<div class="scroll"><table><thead><tr><th>Condition</th><th>2024 tuning</th><th>2025</th><th>2026</th><th>2025–26</th><th>Active screens¹</th><th>Without cap¹</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'+msg('¹ 2025–26 · Above average in 2024 — '+prior.map(i=>names[i].toLowerCase()).join(' and ')+' · Exploratory')
  }
- $('conditionGuide').onclick=()=>show('Market at the forecast close','<p>We use SPY closes through the forecast date. If 20-session volatility exceeds the 75th percentile of up to 252 earlier readings, we label the screen high volatility. Otherwise a 20-session return of +2% or more is bullish, −2% or less is bearish, and the rest are sideways.</p><p>To identify potentially favorable conditions, we used the broader rule selected in 2024 (top 3, minimum 60%, maximum 65%). We kept conditions above its 2024 average with at least 10 picks on four or more dates, then applied the same list to every filter. The 70/60 rule alone had only eight tuning picks.</p><p>We designed this analysis after seeing the year split. Several stocks on the same day can move together. Repeated testing and small samples limit what we can conclude.</p>')
+ $('conditionGuide').onclick=()=>show('Market conditions','<p>We use SPY closes through the forecast date. If 20-session volatility exceeds the 75th percentile of up to 252 earlier readings, we label the screen high volatility. Otherwise a 20-session return of +2% or more is bullish, −2% or less is bearish, and the rest are sideways.</p><p>To identify potentially favorable conditions, we used the broader rule selected in 2024 (top 3, minimum 60%, maximum 65%). We kept conditions above its 2024 average with at least 10 picks on four or more dates, then applied the same list to every filter. The 70/60 rule alone had only eight tuning picks.</p><p>We designed this analysis after seeing the year split. Several stocks on the same day can move together. Repeated testing and small samples limit what we can conclude.</p>')
  $('comboMarket').onchange=draw
  $('conditionRows').onclick=e=>{
   const b=e.target.closest('button')
@@ -36,19 +36,15 @@
   $('comboMin').value=min
   $('comboFrozen').setAttribute('aria-pressed',same(frozen))
   $('comboExplore').setAttribute('aria-pressed',same({k:10,min:70,max:60}))
-  const yearly=['2024','2025','2026'].map(y=>{
-   const s=score(period(y),k,min,max)
-   return y+(y==='2024'?' tuning':'')+' · '+pct(s)+' ('+s.h+'/'+s.n+')'
-  })
   conditions(k,min,max)
-  const label=same(frozen)?'Selected on 2024':'Exploratory'
+  const label=same(frozen)?'2024 preset':'Exploratory'
   $('comboSummary').innerHTML=msg('<strong>'+label+' · Top '+k+' · Upside ≥ '+min+'% · '+(max===100?'No risk cap':'Risk ≤ '+max+'%')+'</strong>')+
    '<div class="tmMetrics">'+metric(year==='later'?'2025–26 hit rate':year+' hit rate',pct(r))+metric('Hits / picks',r.h+' / '+r.n)+metric('Without risk cap',pct(ref)+' · '+ref.h+'/'+ref.n)+metric('Screens used',r.active+' / '+r.total)+'</div>'+
-   msg(yearly.join(' &nbsp; • &nbsp; ')+'<br>'+r.d+' fell first · '+r.t+' timed out · '+(r.total-r.active)+' qualifying dates with no picks. '+(r.n<50?'Fewer than 50 picks. ':'')+(period(year,'all').length-blocks.length)+' screens excluded by market condition.')
+   msg([r.d+' fell first',r.t+' timed out',(r.total-r.active)+' empty screens',r.n<50?'Small sample':''].filter(Boolean).join(' · '))
   const results=grid(blocks).filter(x=>x.min===min)
   $('comboGrid').innerHTML='<div class="scroll"><table><thead><tr><th>Max risk</th>'+limits.map(l=>'<th>Top '+l+'</th>').join('')+'</tr></thead><tbody>'+
    [...caps].reverse().map(c=>'<tr><td>'+cap(c)+'</td>'+results.filter(s=>s.max===c).map(s=>'<td><button class="'+(s.rate>.6?'over':'')+'" aria-pressed="'+same(s)+'" data-k="'+s.k+'" data-max="'+c+'" aria-label="Top '+s.k+', '+cap(c)+' maximum risk, '+pct(s)+', '+s.h+' of '+s.n+'">'+pct(s)+' <small>'+s.h+' / '+s.n+'</small></button></td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-   msg('Highlighted cells exceed 60%. A dash means no qualifying stocks. Several filters can select the same picks.')
+   msg('Highlighted > 60% · Dash = no picks')
  }
  $('comboMin').innerHTML=floors.map(x=>'<option value="'+x+'">'+x+'%</option>').join('')
  $('comboMin').onchange=e=>{selected.min=+e.target.value;draw()}
@@ -71,7 +67,7 @@
   $('singleReplay').hidden=$('rules').hidden=true
   $('singleMode').setAttribute('aria-pressed',false)
   $('comboView').hidden=false;$('comboMode').setAttribute('aria-pressed',true)
-  document.querySelector('.tmTitle p').textContent='Filter by upside and downside before ranking qualifying stocks.'
+
   try{
    if(!windows){
     const response=await fetch('/combined-results.json')

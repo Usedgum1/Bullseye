@@ -13,7 +13,7 @@
   const interval=d.interval.map(x=>signed(+x.toFixed(2))).join(' to ')
   $('riskSummary').innerHTML='<div class="tmMetrics">'+metric('Current',pct(base.hits/d.picks))+metric('Risk adjusted',pct(test.hits/d.picks))+metric('Change in hits',signed(delta)+' of '+d.picks)+metric('Change in −3% first',signed(test.down-base.down))+'</div>'+
    table(headers,[row(base,'Current'),row(test,'Risk adjusted')])+
-   message((period==='tune'?'Tuning period. The current ranking beat all four penalties here. ':'')+'The adjusted ranking won '+d.wins+' screens, lost '+d.losses+' and tied '+(n-d.wins-d.losses)+'. The estimated 95% interval for the change in hit rate is '+interval+' percentage points.'+(d.interval[0]<=0&&d.interval[1]>=0?' It includes zero, so the improvement is uncertain.':''))+
+   message((period==='tune'?'Tuning period · ':'')+'Adjusted ranking · '+d.wins+' wins · '+d.losses+' losses · '+(n-d.wins-d.losses)+' ties. 95% interval for change · '+interval+' percentage points.'+(d.interval[0]<=0&&d.interval[1]>=0?' Improvement uncertain.':''))+
    '<details><summary>Compare all risk penalties</summary>'+message('The 2024 test selected a '+test.weight+'× penalty among the four alternatives. Other weights are exploratory. A larger penalty moves stocks with higher estimated downside risk further down the list.')+table(headers,d.scores.map((r,i)=>row(r,i?r.weight+'×'+(r===test?' · Selected':''):'Current')))+message('Downside forecast error across '+d.n.toLocaleString('en-US')+' candidates was '+d.brier.toFixed(4)+' versus '+d.ref.toFixed(4)+' for the training average (Brier score, lower is better).')+'</details>'
   const dates=data.windows.filter(w=>period==='later'?w.from>='2025':w.from.startsWith(period==='tune'?'2024':period))
   $('riskDate').innerHTML=dates.reverse().map(w=>'<option value="'+w.from+'">'+date(w.from)+'</option>').join('')
@@ -39,7 +39,7 @@
   $('singleReplay').hidden=$('rules').hidden=true
   $('singleMode').setAttribute('aria-pressed',false)
   $('riskView').hidden=false;$('riskMode').setAttribute('aria-pressed',true)
-  document.querySelector('.tmTitle p').textContent='Compare the same ten-stock limit with and without a downside penalty.'
+
   try{
    if(!data){
     $('riskSummary').textContent='Loading risk forecasts…'

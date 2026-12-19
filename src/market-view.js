@@ -9,7 +9,7 @@ $('marketMode').onclick=async()=>{
  $('singleReplay').hidden=true;$('singleMode').setAttribute('aria-pressed',false)
  $('marketView').hidden=false;$('marketMode').setAttribute('aria-pressed',true)
  $('rules').hidden=true
- document.querySelector('.tmTitle p').textContent='Compare stock movements across four market conditions.'
+
  try{
   if(!marketData){
    const response=await fetch('/market-results.json')
@@ -23,7 +23,7 @@ $('marketGuide').onclick=()=>show('Market condition test','<p>At each forecast c
 function showSwitching(){
  const {overall,years,interval,hitRange}=marketData,live=overall[0],adaptive=overall.at(-1)
  const summary=measures.slice(0,4).map((key,i)=>'<div><small>'+marketLabels[i]+'</small><b>'+onePct(adaptive[key]/adaptive.picks)+'</b><small>Live '+onePct(live[key]/live.picks)+'</small></div>').join('')
- $('marketScore').innerHTML='<div class="tmMetrics">'+summary+'</div><p><b>Adaptive '+adaptive.hits+'/'+adaptive.picks+' vs. live '+live.hits+'/'+live.picks+'.</b> Switching signals found one fewer run across 48 windows. Brier improved from '+live.brier.toFixed(6)+' to '+adaptive.brier.toFixed(6)+' across '+live.count.toLocaleString('en-US')+' forecasts. Neither change was conclusive.</p><details><summary>Annual results and uncertainty</summary><div class="scroll"><table><thead><tr><th>Period</th><th>Live hits</th><th>Adaptive hits</th><th>Live Brier</th><th>Adaptive Brier</th></tr></thead><tbody>'+years.map((y,i)=>'<tr><td>'+(2025+i)+'</td><td>'+marketValue(y[0],'hits')+'</td><td>'+marketValue(y.at(-1),'hits')+'</td><td>'+marketValue(y[0],'brier')+'</td><td>'+marketValue(y.at(-1),'brier')+'</td></tr>').join('')+'</tbody></table></div><p>Approximate 99% ranges for adaptive minus live, from 10,000 paired resamples of whole windows. Hit rate '+hitRange.map(points).join(' to ')+'. Brier '+interval.map(errDelta).join(' to ')+'. Both include zero.</p></details>'
+ $('marketScore').innerHTML='<div class="tmMetrics">'+summary+'</div><p><b>Adaptive '+adaptive.hits+'/'+adaptive.picks+' vs. live '+live.hits+'/'+live.picks+'.</b> Brier '+live.brier.toFixed(6)+' to '+adaptive.brier.toFixed(6)+' across '+live.count.toLocaleString('en-US')+' forecasts. Inconclusive.</p><details><summary>Annual results and uncertainty</summary><div class="scroll"><table><thead><tr><th>Period</th><th>Live hits</th><th>Adaptive hits</th><th>Live Brier</th><th>Adaptive Brier</th></tr></thead><tbody>'+years.map((y,i)=>'<tr><td>'+(2025+i)+'</td><td>'+marketValue(y[0],'hits')+'</td><td>'+marketValue(y.at(-1),'hits')+'</td><td>'+marketValue(y[0],'brier')+'</td><td>'+marketValue(y.at(-1),'brier')+'</td></tr>').join('')+'</tbody></table></div><p>Approximate 99% ranges for adaptive minus live, from 10,000 paired resamples of whole windows. Hit rate '+hitRange.map(points).join(' to ')+'. Brier '+interval.map(errDelta).join(' to ')+'. Both include zero.</p></details>'
 }
 $('marketMetric').onchange=showMarket
 function showMarket(){

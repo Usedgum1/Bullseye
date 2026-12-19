@@ -13,7 +13,7 @@ const rate=r=>r.n?(100*r.rate).toFixed(1)+'%':'—'
 function draw(){
  const m=+$('pickModel').value,p=$('pickPeriod').value,all=grid(data,m,p),r=score(data,m,p,limit,cut),ref=score(data,m,p,limit,0)
  const delta=100*(r.rate-ref.rate)
- $('pickGrid').innerHTML='<div class="pickNote">Each cell shows accuracy and pick count. Select a cell for details. The minimum applies to the forecast for '+(m?'+5% before −3%':'any +5% close')+'. Both models are scored on +5% before −3% using daily closes. Timeouts count as misses.</div><div class="pickInfo"><strong>Top '+limit+' · '+(cut?cut+'% minimum':'No minimum')+' · '+rate(r)+'</strong><div>'+r.hits+' hits / '+r.n+' picks · '+r.down+' fell first · '+r.timeout+' timed out · '+(r.total-r.active)+' of '+r.total+' screens skipped</div><div>'+(r.n&&cut?(delta>0?'+':'')+delta.toFixed(1)+' percentage points vs. no minimum. ':'')+(r.n<50?'Small sample. ':'')+(p==='later'?['2025','2026'].map(y=>y+' · '+rate(score(data,m,y,limit,cut))).join(' &nbsp; '):'')+'</div></div><div class="scroll"><table><thead><tr><th>Minimum</th>'+limits.map(l=>'<th>Top '+l+'</th>').join('')+'</tr></thead><tbody>'+cuts.map(c=>'<tr><td>'+(c?c+'%':'None')+'</td>'+all.filter(x=>x.cut===c).map(x=>'<td><button aria-pressed="'+(limit===x.limit&&cut===c)+'" data-limit="'+x.limit+'" data-cut="'+c+'">'+rate(x)+' <small>'+x.n+' picks</small></button></td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ $('pickGrid').innerHTML='<div class="pickNote">Minimum forecast · '+(m?'+5% before −3%':'any +5% close')+'. Daily closes · Timeouts count as misses.</div><div class="pickInfo"><strong>Top '+limit+' · '+(cut?cut+'% minimum':'No minimum')+' · '+rate(r)+'</strong><div>'+r.hits+' hits / '+r.n+' picks · '+r.down+' fell first · '+r.timeout+' timed out · '+(r.total-r.active)+' of '+r.total+' screens skipped</div><div>'+(r.n&&cut?(delta>0?'+':'')+delta.toFixed(1)+' percentage points vs. no minimum. ':'')+(r.n<50?'Small sample. ':'')+(p==='later'?['2025','2026'].map(y=>y+' · '+rate(score(data,m,y,limit,cut))).join(' &nbsp; '):'')+'</div></div><div class="scroll"><table><thead><tr><th>Minimum</th>'+limits.map(l=>'<th>Top '+l+'</th>').join('')+'</tr></thead><tbody>'+cuts.map(c=>'<tr><td>'+(c?c+'%':'None')+'</td>'+all.filter(x=>x.cut===c).map(x=>'<td><button aria-pressed="'+(limit===x.limit&&cut===c)+'" data-limit="'+x.limit+'" data-cut="'+c+'">'+rate(x)+' <small>'+x.n+' picks</small></button></td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 $('pickGrid').onclick=e=>{
  const b=e.target.closest('button')
@@ -31,7 +31,7 @@ $('selectMode').onclick=async()=>{
  $('singleReplay').hidden=true;$('singleMode').setAttribute('aria-pressed',false)
  $('selectView').hidden=false;$('selectMode').setAttribute('aria-pressed',true)
  $('rules').hidden=true
- document.querySelector('.tmTitle p').textContent='Compare accuracy with how often you get a pick.'
+
  try{
   if(!data){$('pickGrid').textContent='Loading screens…';data=await (await fetch('/select-picks.json')).json()}
   draw()

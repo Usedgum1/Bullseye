@@ -6,7 +6,7 @@ $('indicatorMode').onclick=async()=>{
  $('singleReplay').hidden=true;$('singleMode').setAttribute('aria-pressed',false)
  $('indicatorView').hidden=false;$('indicatorMode').setAttribute('aria-pressed',true)
  $('rules').hidden=true
- document.querySelector('.tmTitle p').textContent='Compare individual signals and combinations against the live model.'
+
  try{
   if(!indicatorData){
    const r=await fetch('/indicator-results.json')

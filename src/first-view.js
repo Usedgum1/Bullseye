@@ -5,7 +5,7 @@ $('firstMode').onclick=async()=>{
  $('singleReplay').hidden=true;$('singleMode').setAttribute('aria-pressed',false)
  $('firstView').hidden=false;$('firstMode').setAttribute('aria-pressed',true)
  $('rules').hidden=true
- document.querySelector('.tmTitle p').textContent='Which came first, the target or the downside limit?'
+
  try{
   if(!firstData){
    const response=await fetch('/first-results.json')
@@ -28,7 +28,7 @@ function paintFirst(){
 function enableFirst(){
  $('firstDate').min=archive.dates[249];$('firstDate').max=archive.dates.at(-1)
  $('firstRun').disabled=false
- if(!firstLists)$('firstList').innerHTML='<p>Choose a date and run the comparison to see each model’s top ten.</p>'
+ if(!firstLists)$('firstList').innerHTML='<p></p>'
 }
 $('firstDate').oninput=()=>{firstLists=null;$('firstList').textContent=''}
 $('firstForm').onsubmit=async e=>{
