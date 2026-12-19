@@ -1,0 +1,132 @@
+const $=id=>document.getElementById(id), money=x=>'$'+x.toFixed(2), pct=x=>Math.round(x*100)+'%', mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+let symbol='AAPL',days=10,target=5,range='6M',descending=true,hidden=new Set(),models={},custom=new Set()
+const colors=['#265ff9','#ed982b','#9263e7'],labels=['Close','20D SMA','50D SMA']
+function prepare(rows){
+ let p=rows.map(r=>r[1]),returns=p.map((v,i)=>i?Math.log(v/p[i-1]):0)
+ let features=p.map((v,i)=>{
+ if(i<50)return null
+ let a=returns.slice(i-19,i+1),vol=Math.max(.00001,Math.sqrt(mean(a.map(x=>(x-mean(a))**2))))
+ return [Math.log(v/p[i-5])/vol/Math.sqrt(5),Math.log(v/p[i-20])/vol/Math.sqrt(20),Math.log(vol)]
+ })
+ return {p,returns,features}
+}
+function estimate({p,returns,features},i){
+ let hist=[],f=features[i],hits=0
+ for(let j=50;j<=i-days;j++){
+ let g=features[j],d=(g[0]-f[0])**2+(g[1]-f[1])**2+4*(g[2]-f[2])**2
+ let hit=+reached(p,j);hits+=hit;hist.push([d,hit])
+ }
+ let base=hits/hist.length
+ let near=mean(hist.sort((a,b)=>a[0]-b[0]).slice(0,60).map(x=>x[1]))
+ let seed=421,count=0,limit=Math.log1p(target/100)
+ for(let n=0;n<2000;n++){
+ let sum=0
+ for(let k=0;k<days;k++){
+ seed=(Math.imul(1664525,seed)+1013904223)>>>0
+ sum+=returns[i-Math.floor(seed/4294967296*126)]
+ if(sum>=limit){count++;break}
+ }}
+ let sim=count/2000
+ return {base,near,sim,prob:(near+sim)/2}
+}
+function reached(p,i){for(let j=1;j<=days;j++)if(p[i+j]>=p[i]*(1+target/100))return true;return false}
+function calculate(){
+ for(let [k,[name,rows]] of Object.entries(stocks)){
+ let m=prepare(rows);models[k]={...m,...estimate(m,rows.length-1)}
+ }
+ render();screenRows()
+}
+function logo(k){
+ let icons={AAPL:'<path fill="#111" d="M22 2q0 7-7 8 0-6 7-8M16 12c-4 0-5-4-11 0-7 6 1 20 5 19 5-2 6-2 10 0 3 1 6-4 8-8-5-2-6-8-1-11-5-5-8 0-11 0"/>',MSFT:['#f35325','#81bc06','#05a6f0','#ffba08'].map((c,i)=>'<rect x="'+(2+i%2*15)+'" y="'+(2+Math.floor(i/2)*15)+'" width="13" height="13" fill="'+c+'"/>').join(''),NVDA:'<path fill="#76b900" d="M12 3h20v26H12v-4C6 24 2 19 0 16q5-8 12-9v3q-5 1-9 6 4 5 9 6v-3l-5-3 5-3v-3q9-2 16 6-7 9-16 6v3q11 2 19-9Q23 5 12 7zm0 10v6q6 3 11-3-5-5-11-3"/>',TSLA:'<path fill="#df2031" d="M2 7Q16 1 30 7L28 12L19 9L16 31L13 9L4 12ZM1 5V3Q16-2 31 3V5Q16 0 1 5"/>',META:'<path fill="none" stroke="#1675fa" stroke-width="4" d="M16 16Q6-3 3 18T16 16Q26-3 29 18T16 16"/>'}
+ return '<span class="logo">'+(icons[k]?'<svg viewBox="0 0 32 32">'+icons[k]+'</svg>':k.slice(0,2))+'</span>'
+}
+function change(p,full=false){let v=p.at(-1),d=v-p.at(-2),sign=d>=0?'+':'−'
+ return '<span class="'+(d>=0?'gain':'loss')+'">'+(full?sign+money(Math.abs(d))+' (':'')+sign+Math.abs(d/p.at(-2)*100).toFixed(2)+'%'+(full?')':'')+'</span>'}
+const date=(s,fmt={month:'short',day:'numeric',year:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString('en-US',fmt)
+function render(){
+ let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
+ $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'</h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+(custom.has(symbol)?'CSV':'Market close')+' · '+date(rows.at(-1)[0])+'</small>'
+ $('prediction').innerHTML='<div class="row"><h2>Run probability</h2><button class="settings" aria-label="Run settings" title="Run settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div><p class="muted">+'+target+'% within '+days+' trading days</p><svg class="gauge" viewBox="0 0 270 162"><path d="M25 126a110 110 0 0 1 220 0" stroke="#edf1fa" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M25 126a110 110 0 0 1 220 0" stroke="#2b61f5" stroke-width="17" fill="none" pathLength="100" stroke-dasharray="'+prob*100+' 100" stroke-linecap="round"/><g text-anchor="middle" fill="#66748d" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="#14213b">'+pct(prob)+'</text><text x="135" y="130" font-size="14">Model average</text></g></svg>'+[['Similar periods',near],['Monte Carlo',sim],['Historical rate',base]].map(([label,x],i)=>'<div class="metric '+(i===2?'baseline':'')+'">'+label+'<b>'+pct(x)+'</b></div>').join('')+'<button class="link" onclick="backtest()">View backtest</button>'
+ chart()
+}
+function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
+function screenRows(){
+ $('sort').textContent='Run probability '+(descending?'↓':'↑')
+ $('list').innerHTML=Object.keys(models).sort((a,b)=>(models[b].prob-models[a].prob)*(descending?1:-1)).map(k=>{
+ let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
+ return '<tr onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1))+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#0ca67a':'#eb5268')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></td><td>'+pct(base)+'</td></tr>'
+ }).join('')
+}
+function choose(k){symbol=k;$('query').value='';$('results').hidden=true;render();window.scrollTo(0,0)}
+$('sort').onclick=()=>{descending=!descending;screenRows()}
+function chart(){
+ let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
+ let series=[a,...[20,50].map(len=>a.map((_,j)=>{let end=p.length-n+j+1;return end<len?null:mean(p.slice(end-len,end))}))]
+ let vals=series.filter((_,i)=>!hidden.has(i)).flat().filter(v=>v!=null),min=Math.min(...vals),max=Math.max(...vals),span=max-min||max*.02,lo=min-span*.07,hi=max+span*.07
+ let x=i=>4+i*(w-4)/(n-1),y=v=>6+(hi-v)/(hi-lo)*h
+ $('period').innerHTML=['1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
+ $('legend').innerHTML=labels.map((l,i)=>'<button '+(i?'':'disabled ')+'style="opacity:'+(hidden.has(i)?.45:1)+'" onclick="toggle('+i+')" aria-pressed="'+!hidden.has(i)+'"><i style="background:'+colors[i]+'"></i>'+l+'</button>').join('')
+ let s='<svg width="100%" height="100%" font-size="12" fill="#65758c"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#4079ff" stop-opacity=".23"/><stop offset="100%" stop-color="#4079ff" stop-opacity=".015"/></linearGradient></defs>'
+ for(let i=0;i<=5;i++){
+ let v=hi-(hi-lo)*i/5,Y=y(v)
+ s+='<path stroke="#dfe6f0" stroke-dasharray="4 4" d="M4 '+Y+'H'+w+'"/><text x="'+(W-1)+'" text-anchor="end" y="'+(Y+4)+'">$'+v.toFixed(span<10?2:0)+'</text>'
+ }
+ let ticks=W<480?3:5
+ for(let i=0;i<=ticks;i++){
+ let j=Math.round((n-1)*i/ticks)
+ s+='<text x="'+x(j)+'" y="'+(H-4)+'" text-anchor="'+(!i?'start':i===ticks?'end':'middle')+'">'+date(rows[j][0],range==='5Y'?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})+'</text>'
+ }
+ series.forEach((b,i)=>{if(hidden.has(i))return
+ let d=line(b,x,y)
+ if(!i)s+='<path d="'+d+'V'+(h+6)+'H4Z" fill="url(#fade)"/>'
+ s+='<path d="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?1.8:2.5)+'" stroke-linejoin="round"/>'
+ })
+ el.innerHTML=s+'<circle cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#265ff9"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
+ el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');t.hidden=false;t.innerHTML=date(rows[j][0])+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+labels[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
+ el.onpointerleave=()=>{$('tip').hidden=true;$('cursor').removeAttribute('d')}
+}
+function toggle(i){if(!i)return;hidden.has(i)?hidden.delete(i):hidden.add(i);chart()}
+function show(title,html){$('body').innerHTML='<h2>'+title+'</h2>'+html;$('modal').showModal()}
+$('dismiss').onclick=()=>$('modal').close()
+$('overview').onclick=()=>window.scrollTo(0,0)
+$('test').onclick=backtest
+function backtest(){
+ const m=models[symbol],rows=stocks[symbol][1],tests=[]
+ for(let i=m.p.length-1-days;i>=Math.max(150+days,m.p.length-1-504);i-=days){
+ let {prob,base}=estimate(m,i),hit=+reached(m.p,i)
+ tests.push({i,prob,base,hit})
+ }
+ let score=k=>mean(tests.map(t=>(t[k]-t.hit)**2))
+ show(symbol+' backtest','<p>+'+target+'% within '+days+' trading days · '+tests.length+' non-overlapping forecasts from '+date(rows[tests.at(-1).i][0])+' through '+date(rows.at(-1)[0])+'.</p>'+[['Runs observed',tests.reduce((a,t)=>a+t.hit,0)+' of '+tests.length],['Average estimate',pct(mean(tests.map(t=>t.prob)))],['Observed rate',pct(mean(tests.map(t=>t.hit)))],['Model Brier score',score('prob').toFixed(4)],['Historical rate Brier score',score('base').toFixed(4)]].map(([k,v])=>'<div class="metric">'+k+'<b>'+v+'</b></div>').join('')+'<p>Lower scores mean smaller probability errors. '+(score('prob')<score('base')?'The model had lower error.':'The model did not beat the historical rate.')+' Results cover up to two years and may change with the period or settings.</p><button class="link" onclick="settings()">Change run settings</button>')
+}
+function settings(){
+ show('Run settings','<p>A run occurs when a daily close reaches the target gain from the starting close within the selected window.</p>'+[['Target gain','gain',[2,3,5,7,10,15,20],target,'%'],['Forecast window','days',[5,10,15,20,30],days,' trading days']].map(([label,id,opts,val,u])=>'<label>'+label+'<select id="'+id+'">'+opts.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+u+'</option>').join('')+'</select></label>').join('')+'<button id="apply" class="link">Apply to all stocks</button>')
+ $('apply').onclick=()=>{days=+$('days').value;target=+$('gain').value;$('modal').close();calculate()}
+}
+$('help').onclick=()=>show('Methodology','<p>Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p>Built-in prices are saved Yahoo Finance daily closes in USD, without dividend adjustments. No live feed. Imports last until reload. For research only.</p>')
+$('upload').onclick=()=>{
+ show('Import daily prices','<p>Choose a CSV with Date (YYYY-MM-DD) and Close columns. Include at least 250 unique trading days of split-adjusted USD prices. Only the latest 1,260 rows are used. Files stay in this tab until reload.</p><form id="import"><label>Ticker<input required id="ticker" maxlength="10" pattern="[A-Za-z][A-Za-z0-9.\\-]{0,9}"></label><input required type="file" accept=".csv" id="csv"><p id="error" role="alert"></p><button class="link">Analyze prices</button></form>')
+ $('import').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+ let k=$('ticker').value.toUpperCase(),file=$('csv').files[0]
+ if(file.size>4000000)throw Error('Use a file under 4 MB.')
+ let lines=(await file.text()).trim().split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.trim().replace(/^"|"$/g,''))),head=lines.shift().map(x=>x.toLowerCase()),di=head.indexOf('date'),ci=head.indexOf('close')
+ if(di<0||ci<0)throw Error('Date and Close headers are required.')
+ let data=new Map()
+ for(let line of lines){let d=line[di],v=Number(line[ci]?.replace(/[$,]/g,''))
+ if(!/^\d{4}-\d\d-\d\d$/.test(d)||!isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d||!Number.isFinite(v)||v<=0||data.has(d))throw Error('Check for invalid dates, duplicate dates or missing positive prices.')
+ data.set(d,v)}
+ if(data.size<250)throw Error('At least 250 trading days are required.')
+ stocks[k]=['Imported CSV',Array.from(data).sort(([a],[b])=>a.localeCompare(b)).slice(-1260)];custom.add(k);symbol=k;calculate();$('modal').close()
+ }catch(err){$('error').textContent=err.message}
+ }
+}
+let q=$('query'),res=$('results')
+q.oninput=q.onfocus=()=>{res.hidden=false;res.innerHTML=Object.keys(stocks).filter(k=>(k+' '+stocks[k][0]).toLowerCase().includes(q.value.trim().toLowerCase())).map(k=>'<button onclick="choose(\''+k+'\')">'+k+' · '+stocks[k][0]+'</button>').join('')||'<button onclick="$(\'upload\').click();res.hidden=true">No matches · Import CSV</button>'}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true})
+document.onkeydown=e=>{if($('modal').open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){res.querySelector('button')?.click();q.blur()}}
+calculate()
+new ResizeObserver(chart).observe($('plot'))
+
+

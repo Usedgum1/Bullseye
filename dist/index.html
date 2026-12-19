@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RunScope · Stock analysis</title>
+<link rel="stylesheet" href="style.css">
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#265cf5"/><path stroke="white" stroke-width="4" stroke-linecap="round" d="M8 24l5-10m2 12L24 8m-1 16 5-10"/></svg>RunScope</strong><button id="overview" class="active">Dashboard</button><button id="test">Backtest</button><button id="help">Methodology</button><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Search stocks..." aria-label="Search stocks" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div><button id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Import CSV</button></nav></header>
+<main><section id="quote"></section>
+<div class="grid"><article id="history"><div class="row"><h2>Price history</h2><div id="period"></div></div><div id="legend"></div><div id="plot"></div></article>
+<article id="prediction"></article></div>
+<article id="screen"><div class="row"><h2>Stock screener</h2><button id="sort">Run probability ↓</button></div><div class="scroll"><table><thead><tr><th>Stock</th><th>Last close</th><th>1D change</th><th>30D trend</th><th>Run probability</th><th>Historical rate</th></tr></thead><tbody id="list"></tbody></table></div></article>
+<footer>Daily closing prices from Yahoo Finance or imported files. Estimates are experimental and do not guarantee future returns.</footer></main>
+<dialog id="modal"><button id="dismiss" aria-label="Close">×</button><div id="body"></div></dialog>
+<script src="data.js"></script><script src="app.js"></script></html>
