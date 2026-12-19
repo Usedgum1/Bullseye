@@ -10,7 +10,7 @@
 <footer>Yahoo Finance · Quotes may be delayed. Selected ticker refreshes every minute while visible. CSV imports stay local. Estimates are experimental and do not guarantee future returns.</footer></main>
 <main id="machine" hidden>
 <div class="tmTitle"><div><h1>Time Machine</h1><p>Rank stocks at a past close, then reveal what happened.</p></div><button id="rules">How replay works</button></div>
-<div class="labTabs"><button id="singleMode" aria-pressed="true">Single date</button><button id="labMode" aria-pressed="false">Model lab</button><button id="indicatorMode" aria-pressed="false">Indicators</button><button id="marketMode" aria-pressed="false">Market conditions</button></div>
+<div class="labTabs"><button id="singleMode" aria-pressed="true">Single date</button><button id="labMode" aria-pressed="false">Model lab</button><button id="indicatorMode" aria-pressed="false">Indicators</button><button id="marketMode" aria-pressed="false">Market conditions</button><button id="firstMode" aria-pressed="false">First hit</button></div>
 <section id="singleReplay"><article class="tmControls">
 <form id="replayForm">
 <label>Forecast date<input type="date" id="asOf" required value="2026-06-01"></label>
@@ -21,6 +21,17 @@
 <button id="runReplay" class="link" disabled>Run screener</button>
 </form><div id="tmNote" role="status">Loading historical prices…</div></article>
 <div id="replayBody"></div></section>
+<section id="firstView" hidden>
+<article class="tmResults">
+<div class="tmBar"><div><h2>+5% before −3%</h2><p>10 trading days · S&amp;P 500 movers · Top 10 per screen</p></div>
+<div class="actions"><button id="firstGuide">Test design</button><select id="firstPeriod" aria-label="First hit period"><option value="later">2025–26</option><option value="2025">2025</option><option value="2026">2026</option><option value="early">2023–24</option></select></div></div>
+<div id="firstScore" role="status">Running comparison…</div>
+</article>
+<article class="tmResults">
+<div class="tmBar"><div><h2>Compare picks by date</h2><p>Ranked at the forecast close. Outcomes use later daily closes.</p></div>
+<form class="actions" id="firstForm"><label>Forecast date <input id="firstDate" required type="date" value="2026-06-01"></label><button class="link" id="firstRun" disabled>Run comparison</button></form></div>
+<div id="firstList"></div></article>
+</section>
 <section id="marketView" hidden>
 <article class="tmResults"><div class="tmBar"><div><h2>Did switching signals help?</h2><p>S&amp;P 500 movers · Top 10 per screen · +5% within 10 trading days</p></div><button id="marketGuide">Test design</button></div>
 <div id="marketScore" role="status">Loading tests…</div></article>
@@ -54,4 +65,4 @@
 <footer>Reconstructed from daily closes and volume from Yahoo Finance and <a href="https://github.com/chinobing/historical_sp500_constituents" target="_blank" rel="noopener">historical index membership</a>. Missing listings and later data revisions can affect results.</footer>
 </main>
 <dialog id="modal"><button id="dismiss" aria-label="Close">×</button><div id="body"></div></dialog>
-<script src="data.js"></script><script src="app.js"></script><script src="feed.js"></script><script src="time.js"></script><script src="lab-model.js"></script><script src="lab.js"></script><script src="indicator-view.js"></script><script src="market-view.js"></script></html>
+<script src="data.js"></script><script src="app.js"></script><script src="feed.js"></script><script src="time.js"></script><script src="lab-model.js"></script><script src="lab.js"></script><script src="indicator-view.js"></script><script src="market-view.js"></script><script src="first-model.js"></script><script src="first-view.js"></script></html>

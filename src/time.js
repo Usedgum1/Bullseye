@@ -8,7 +8,7 @@ function expandArchive(a){
  return a
 }
 function priorSession(dates,d){return dates.findLastIndex(x=>x<=d)}
-function rankPast(a,i,pool,n,gain){
+function rankPast(a,i,pool,n,gain,downside=null){
  const asOf=a.dates[i],members=a.changes[Object.keys(a.changes).filter(x=>x<=asOf).sort().at(-1)]
  const active=a.active[i],moves=members.filter(k=>a.prices[k]?.[i]>0&&a.prices[k][i-1]>0)
   .map(k=>[k,a.prices[k][i]/a.prices[k][i-1]-1]).sort((x,y)=>y[1]-x[1])
@@ -22,7 +22,7 @@ function rankPast(a,i,pool,n,gain){
   const start=p.lastIndexOf(null)+1
   if(p.length-start<Math.max(250,n+110))continue
   const hist=prepare(p.slice(start).map(v=>[null,v]))
-  const result=estimate(hist,hist.p.length-1,n,gain)
+  const result=estimate(hist,hist.p.length-1,n,gain,downside)
   ranked.push({k,entry:p[i],...result})
  }
  ranked.sort((x,y)=>y.prob-x.prob||x.k.localeCompare(y.k))
@@ -57,7 +57,7 @@ async function loadReplay(){
   if(!r.ok)throw Error()
   archive=expandArchive(await r.json())
   $('asOf').min=archive.dates[249];$('asOf').max=$('until').max=archive.dates.at(-1)
-  $('runReplay').disabled=false;resetReplay()
+  $('runReplay').disabled=false;resetReplay();if(!$('firstView').hidden)enableFirst()
  }catch{
   $('tmNote').innerHTML='History could not load. <button onclick="loadReplay()">Retry</button>'
  }finally{fetching=false}

@@ -33,26 +33,34 @@ function prepare(rows){
  })
  return {p,returns,features}
 }
-function estimate({p,returns,features},i,windowSize=days,gain=target){
+function estimate({p,returns,features},i,windowSize=days,gain=target,downside=null){
  let hist=[],f=features[i],hits=0
  for(let j=50;j<=i-windowSize;j++){
  let g=features[j],d=(g[0]-f[0])**2+(g[1]-f[1])**2+4*(g[2]-f[2])**2
- let hit=+reached(p,j,windowSize,gain);hits+=hit;hist.push([d,hit])
+ let hit=+reached(p,j,windowSize,gain,downside);hits+=hit;hist.push([d,hit])
  }
  let base=hits/hist.length
  let near=mean(hist.sort((a,b)=>a[0]-b[0]).slice(0,60).map(x=>x[1]))
- let seed=421,count=0,limit=Math.log1p(gain/100)
+ let seed=421,count=0,limit=Math.log1p(gain/100),floor=downside===null?-Infinity:Math.log1p(-downside/100)
  for(let n=0;n<2000;n++){
- let sum=0
+ let sum=0,stopped=false
  for(let k=0;k<windowSize;k++){
  seed=(Math.imul(1664525,seed)+1013904223)>>>0
  sum+=returns[i-Math.floor(seed/4294967296*126)]
- if(sum>=limit){count++;break}
+ // Consume the same random draws as the live model, even after a downside hit.
+ if(sum<=floor)stopped=true
+ if(sum>=limit){if(!stopped)count++;break}
  }}
  let sim=count/2000
  return {base,near,sim,prob:(near+sim)/2}
 }
-function reached(p,i,windowSize=days,gain=target){for(let j=1;j<=windowSize;j++)if(p[i+j]>=p[i]*(1+gain/100))return true;return false}
+function reached(p,i,windowSize=days,gain=target,downside=null){
+ for(let j=1;j<=windowSize;j++){
+  if(downside!==null&&p[i+j]<=p[i]*(1-downside/100))return false
+  if(p[i+j]>=p[i]*(1+gain/100))return true
+ }
+ return false
+}
 function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1}}
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
