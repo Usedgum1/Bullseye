@@ -1,6 +1,28 @@
 const $=id=>document.getElementById(id), money=x=>'$'+x.toFixed(2), pct=x=>Math.round(x*100)+'%', mean=a=>a.reduce((s,x)=>s+x,0)/a.length
 let symbol='AAPL',days=10,target=5,range='6M',descending=true,hidden=new Set(),models={},custom=new Set()
-const colors=['#265ff9','#ed982b','#9263e7'],labels=['Close','20D SMA','50D SMA']
+const colors=['#9784ff','#ffc372','#40d8d1'],labels=['Close','20D SMA','50D SMA']
+let favorites=['AAPL','NVDA','MSFT','TSLA','AMZN']
+try{const saved=JSON.parse(localStorage.getItem('watchlist'));if(Array.isArray(saved))favorites=saved.filter(k=>Object.hasOwn(stocks,k))}catch{}
+const star='<svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z"/></svg>'
+function drawWatch(){
+ const on=favorites.includes(symbol),btn=$('pin')
+ btn.innerHTML=star
+ btn.title=on?'Remove from watchlist':'Add to watchlist'
+ btn.setAttribute('aria-label',btn.title)
+ btn.setAttribute('aria-pressed',on)
+ $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+change(models[k].p)+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
+ $('watch').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.stock)}
+ const active=$('watch').querySelector('[aria-pressed=true]')
+ if(active)$('watch').scrollLeft=Math.max(0,active.offsetLeft-$('watch').clientWidth+active.offsetWidth+10)
+}
+function pin(){
+ favorites=favorites.includes(symbol)?favorites.filter(k=>k!==symbol):[symbol,...favorites]
+ try{localStorage.setItem('watchlist',JSON.stringify(favorites))}catch{}
+ drawWatch()
+}
+function picker(label,values,value,fmt){
+ return '<select aria-label="'+label+'">'+values.map(v=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+fmt(v)+'</option>').join('')+'</select>'
+}
 function prepare(rows){
  let p=rows.map(r=>r[1]),returns=p.map((v,i)=>i?Math.log(v/p[i-1]):0)
  let features=p.map((v,i)=>{
@@ -45,8 +67,16 @@ function change(p,full=false){let v=p.at(-1),d=v-p.at(-2),sign=d>=0?'+':'−'
 const date=(s,fmt={month:'short',day:'numeric',year:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString('en-US',fmt)
 function render(){
  let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
- $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'</h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+(custom.has(symbol)?'CSV':'Market close')+' · '+date(rows.at(-1)[0])+'</small>'
- $('prediction').innerHTML='<div class="row"><h2>Run probability</h2><button class="settings" aria-label="Run settings" title="Run settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div><p class="muted">+'+target+'% within '+days+' trading days</p><svg class="gauge" viewBox="0 0 270 162"><path d="M25 126a110 110 0 0 1 220 0" stroke="#edf1fa" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M25 126a110 110 0 0 1 220 0" stroke="#2b61f5" stroke-width="17" fill="none" pathLength="100" stroke-dasharray="'+prob*100+' 100" stroke-linecap="round"/><g text-anchor="middle" fill="#66748d" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="#14213b">'+pct(prob)+'</text><text x="135" y="130" font-size="14">Model average</text></g></svg>'+[['Similar periods',near],['Monte Carlo',sim],['Historical rate',base]].map(([label,x],i)=>'<div class="metric '+(i===2?'baseline':'')+'">'+label+'<b>'+pct(x)+'</b></div>').join('')+'<button class="link" onclick="backtest()">View backtest</button>'
+ $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+(custom.has(symbol)?'CSV':'Market close')+' · '+date(rows.at(-1)[0])+'</small>'
+ $('prediction').innerHTML='<div class="row"><h2>Run probability</h2><button class="settings" aria-label="Run settings" title="Run settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div><div id="scenario"></div><svg class="gauge" viewBox="0 0 270 162"><defs><linearGradient id="arc"><stop stop-color="#7654ff"/><stop offset="1" stop-color="#b6a4ff"/></linearGradient></defs><path d="M25 126a110 110 0 0 1 220 0" stroke="#2b2c3c" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M25 126a110 110 0 0 1 220 0" stroke="url(#arc)" stroke-width="14" fill="none" pathLength="100" stroke-dasharray="'+prob*100+' 100" stroke-linecap="round"/><g text-anchor="middle" fill="#abb2c7" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="#faf9ff">'+pct(prob)+'</text><text x="135" y="130" font-size="14">Model average</text></g></svg>'+[['Similar periods',near],['Monte Carlo',sim],['Historical rate',base]].map(([label,x],i)=>'<div class="metric '+(i===2?'baseline':'')+'">'+label+'<b>'+pct(x)+'</b></div>').join('')+'<button class="link" onclick="backtest()">View backtest</button>'
+ drawWatch()
+ $('scenario').innerHTML=picker('Target gain',[2,3,5,7,10,15,20],target,v=>'+'+v+'%')+' within '+picker('Trading days',[5,10,15,20,30],days,v=>v+' trading days')
+ $('scenario').onchange=e=>{
+   if(e.target.getAttribute('aria-label')==='Target gain')target=+e.target.value
+   else days=+e.target.value
+   calculate()
+ }
+ $('scenario').title='Based on daily closes over trading days'
  chart()
 }
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
@@ -54,10 +84,10 @@ function screenRows(){
  $('sort').textContent='Run probability '+(descending?'↓':'↑')
  $('list').innerHTML=Object.keys(models).sort((a,b)=>(models[b].prob-models[a].prob)*(descending?1:-1)).map(k=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1))+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#0ca67a':'#eb5268')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></td><td>'+pct(base)+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1))+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></td><td>'+pct(base)+'</td></tr>'
  }).join('')
 }
-function choose(k){symbol=k;$('query').value='';$('results').hidden=true;render();window.scrollTo(0,0)}
+function choose(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
 $('sort').onclick=()=>{descending=!descending;screenRows()}
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
@@ -66,10 +96,10 @@ function chart(){
  let x=i=>4+i*(w-4)/(n-1),y=v=>6+(hi-v)/(hi-lo)*h
  $('period').innerHTML=['1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
  $('legend').innerHTML=labels.map((l,i)=>'<button '+(i?'':'disabled ')+'style="opacity:'+(hidden.has(i)?.45:1)+'" onclick="toggle('+i+')" aria-pressed="'+!hidden.has(i)+'"><i style="background:'+colors[i]+'"></i>'+l+'</button>').join('')
- let s='<svg width="100%" height="100%" font-size="12" fill="#65758c"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#4079ff" stop-opacity=".23"/><stop offset="100%" stop-color="#4079ff" stop-opacity=".015"/></linearGradient></defs>'
+ let s='<svg width="100%" height="100%" font-size="12" fill="#abb2c7"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#8664ff" stop-opacity=".36"/><stop offset="100%" stop-color="#8664ff" stop-opacity=".015"/></linearGradient></defs>'
  for(let i=0;i<=5;i++){
  let v=hi-(hi-lo)*i/5,Y=y(v)
- s+='<path stroke="#dfe6f0" stroke-dasharray="4 4" d="M4 '+Y+'H'+w+'"/><text x="'+(W-1)+'" text-anchor="end" y="'+(Y+4)+'">$'+v.toFixed(span<10?2:0)+'</text>'
+ s+='<path stroke="#303440" stroke-dasharray="4 4" d="M4 '+Y+'H'+w+'"/><text x="'+(W-1)+'" text-anchor="end" y="'+(Y+4)+'">$'+v.toFixed(span<10?2:0)+'</text>'
  }
  let ticks=W<480?3:5
  for(let i=0;i<=ticks;i++){
@@ -81,7 +111,7 @@ function chart(){
  if(!i)s+='<path d="'+d+'V'+(h+6)+'H4Z" fill="url(#fade)"/>'
  s+='<path d="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?1.8:2.5)+'" stroke-linejoin="round"/>'
  })
- el.innerHTML=s+'<circle cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#265ff9"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
+ el.innerHTML=s+'<circle cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#9784ff"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
  el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');t.hidden=false;t.innerHTML=date(rows[j][0])+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+labels[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
  el.onpointerleave=()=>{$('tip').hidden=true;$('cursor').removeAttribute('d')}
 }
@@ -125,7 +155,7 @@ $('upload').onclick=()=>{
 let q=$('query'),res=$('results')
 q.oninput=q.onfocus=()=>{res.hidden=false;res.innerHTML=Object.keys(stocks).filter(k=>(k+' '+stocks[k][0]).toLowerCase().includes(q.value.trim().toLowerCase())).map(k=>'<button onclick="choose(\''+k+'\')">'+k+' · '+stocks[k][0]+'</button>').join('')||'<button onclick="$(\'upload\').click();res.hidden=true">No matches · Import CSV</button>'}
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true})
-document.onkeydown=e=>{if($('modal').open)return;if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){res.querySelector('button')?.click();q.blur()}}
+document.onkeydown=e=>{if($('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){res.querySelector('button')?.click();q.blur()}}
 calculate()
 new ResizeObserver(chart).observe($('plot'))
 
