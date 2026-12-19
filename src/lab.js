@@ -1,6 +1,7 @@
 const liveMix=[50,50,0],testedMix=[0,25,75]
 let trials,periodKey='later',pickCount=10,labLoading=false
 function selectLab(on){
+ $('indicatorMode').setAttribute('aria-pressed',false);$('indicatorView').hidden=true
  $('singleReplay').hidden=on;$('lab').hidden=!on
  $('singleMode').setAttribute('aria-pressed',!on);$('labMode').setAttribute('aria-pressed',on)
  document.querySelector('.tmTitle p').textContent=on?'Change the model weights and compare the same historical screens.':'Rank stocks at a past close, then reveal what happened.'

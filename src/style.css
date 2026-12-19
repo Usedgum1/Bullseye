@@ -81,3 +81,10 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #labDetail .tmMessage{padding-top:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}.pair span{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 @media(max-width:920px){.labGrid{grid-template-columns:1fr;gap:20px}.labGrid label{margin-top:10px}#labSummary{padding:14px}}
 @media(max-width:520px){#labConfig{padding:14px}.labLine,.labGrid small{font-size:12px}.labHeader{flex-wrap:wrap}#labSummary h2{font-size:17px}.labTabs button{padding:9px 12px}}
+#indicatorSummary,.indStats{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:18px;padding:20px 24px;background:#211e31}#indicatorSummary b,.indStats b{display:block;margin-top:6px;font-size:18px}
+#indicatorTable button,#indicatorGuide{color:#c2b5ff;text-align:left}
+#indicatorTable tr[data-choice]:not([data-choice="0"]){cursor:pointer}
+#indicatorDetail{margin-top:18px}#indicatorDetail p{margin:9px 0 15px;line-height:1.6;color:#bbc1d6;font-size:14px}
+.indStats{border-radius:10px;padding:16px}.indStats b{font-size:15px}
+#indicatorDetail summary{color:#bfb0ff;cursor:pointer;font-size:14px;font-weight:600}
+@media(max-width:780px){#indicatorSummary,.indStats{grid-template-columns:1fr;padding:14px 18px;gap:12px}#indicatorSummary b{font-size:16px}#indicatorTable td:first-child,#indicatorTable th:first-child{position:static;background:inherit}.labTabs button{font-size:13px;padding:10px}}
