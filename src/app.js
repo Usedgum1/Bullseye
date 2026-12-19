@@ -19,7 +19,7 @@ function drawWatch(){
 function pin(){
  favorites=favorites.includes(symbol)?favorites.filter(k=>k!==symbol):[symbol,...favorites]
  try{localStorage.setItem('watchlist',JSON.stringify(favorites))}catch{}
- drawWatch()
+ drawWatch();screenRows()
 }
 function picker(label,values,value,fmt){
  return '<select aria-label="'+label+'">'+values.map(v=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+fmt(v)+'</option>').join('')+'</select>'
@@ -83,15 +83,16 @@ function render(){
  chart()
 }
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
+let visibleRows=10
 function screenRows(){
  $('sort').textContent='Run probability '+(descending?'↓':'↑')
- $('list').innerHTML=Object.keys(models).sort((a,b)=>(models[b].prob-models[a].prob)*(descending?1:-1)).map(k=>{
+ $('list').innerHTML=rankedKeys().slice(0,visibleRows).map((k,index)=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+'<small class="stamp">'+rowStamp(k)+'</small></td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(prob<0?'—':'<span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+'<small class="stamp">'+rowStamp(k)+'</small></td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(prob<0?'—':'<span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
  }).join('')
 }
 function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
-$('sort').onclick=()=>{descending=!descending;screenRows()}
+$('sort').onclick=()=>{descending=!descending;visibleRows=10;screenRows()}
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
  if(n<2){el.textContent='Waiting for another trading session.';el.onpointermove=el.onpointerleave=null;return}
@@ -138,7 +139,7 @@ function settings(){
  show('Run settings','<p>A run occurs when a daily close reaches the target gain from the starting close within the selected window.</p>'+[['Target gain','gain',[2,3,5,7,10,15,20],target,'%'],['Forecast window','days',[5,10,15,20,30],days,' trading days']].map(([label,id,opts,val,u])=>'<label>'+label+'<select id="'+id+'">'+opts.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+u+'</option>').join('')+'</select></label>').join('')+'<button id="apply" class="link">Apply to all stocks</button>')
  $('apply').onclick=()=>{days=+$('days').value;target=+$('gain').value;$('modal').close();calculate()}
 }
-$('help').onclick=()=>show('Methodology','<p>Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
+$('help').onclick=()=>show('Methodology','<p>Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p><b>Stock screener</b> checks up to 100 US equities each from Yahoo Finance’s most active, gainers and decliners lists. It removes duplicates and excludes stale quotes, imported files and stocks with fewer than 250 daily prices. This is a sample of market movers. High volatility can raise both the run probability and downside risk. The optional filter compares the displayed percentages. Listings that miss the latest session, fail to load or lack enough history are skipped.</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
 $('upload').onclick=()=>{
  show('Import daily prices','<p>Choose a CSV with Date (YYYY-MM-DD) and Close columns. Include at least 250 unique trading days of split-adjusted USD prices. Only the latest 1,260 rows are used. Files stay in this tab until reload.</p><form id="import"><label>Ticker<input required id="ticker" maxlength="10" pattern="[A-Za-z][A-Za-z0-9.\\-]{0,9}"></label><input required type="file" accept=".csv" id="csv"><p id="error" role="alert"></p><button class="link">Analyze prices</button></form>')
  $('import').onsubmit=async e=>{

@@ -77,7 +77,7 @@ q.maxLength=80
 q.onfocus=q.oninput=()=>{
  const term=q.value.trim(),key=term.toUpperCase(),id=++searchId
  clearTimeout(debounce);res.hidden=false;notice()
- const local=Object.keys(stocks).filter(k=>(k+' '+stocks[k][0]).toUpperCase().includes(key)).sort((a,b)=>Number(b===key)-Number(a===key)).map(k=>({key:k,name:stocks[k][0]}))
+ const local=Object.keys(stocks).filter(k=>(k+' '+stocks[k][0]).toUpperCase().includes(key)).sort((a,b)=>Number(b===key)-Number(a===key)).slice(0,30).map(k=>({key:k,name:stocks[k][0],exchange:feeds[k]?.exchange}))
  resultsFor(local,term,term?'Searching exchanges…':'')
  if(!term)return
  debounce=setTimeout(async()=>{
@@ -97,23 +97,106 @@ function submitSearch(){
  else if(firstMatch&&term===lastSearch)choose(firstMatch)
  else if(term)notice('Select a company from the search results.')
 }
-let scanning=false
-async function scan(){
- if(scanning||document.hidden)return
- scanning=true
- try{
- const keys=[...new Set([...favorites,...Object.keys(stocks)])].filter(k=>k!==symbol&&!custom.has(k)&&Date.now()-(feeds[k]?.checked||0)>240000)
- for(const k of keys){
- if(document.hidden)break
- await update(k)
- if(k!==symbol){drawWatch();screenRows()}
- await new Promise(done=>setTimeout(done,600))
+const universe=new Map(),scored=new Set(),starter=Object.keys(stocks)
+let scanning=false,completed=0,total=0,skipped=0,latestDay='',lastScan='',problem='',missingLists=[],lastStarted=0
+const nyDate=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
+const clock=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
+function rankedKeys(){
+ const scope=$('scope').value||'market',market=!['loaded','favorites'].includes(scope)
+ let keys=market?[...scored].filter(k=>!failed.has(k)&&!custom.has(k)&&(scope==='market'||universe.get(k)?.groups.includes(scope))):scope==='favorites'?favorites.filter(k=>models[k]):Object.keys(models)
+ const count=keys.length
+ if($('lift').checked)keys=keys.filter(k=>Math.round(models[k].prob*100)>Math.round(models[k].base*100))
+ keys.sort((a,b)=>{
+  const x=models[a].prob,y=models[b].prob
+  return x<0||y<0?y-x:(y-x)*(descending?1:-1)||a.localeCompare(b)
+ })
+ $('runEdit').textContent='+'+target+'% in '+days+' trading days'
+ $('universe').textContent=market?count+' scored · '+total+' unique US movers'+(latestDay?' · '+date(latestDay):''):count+' loaded · Includes saved prices'
+ $('scanNow').disabled=scanning
+ $('scanNow').textContent=scanning?'Scanning…':'Scan now'
+ $('done').style.width=(total?100*completed/total:0)+'%'
+ const summary=scanning?'Scanning '+completed+' of '+total:lastScan?'Scanned '+lastScan+' · Updates every 5 min':'Checking market lists…'
+ const extra=missingLists.length?' · Missing '+missingLists.join(', ').replaceAll('_',' '):''
+ const status=problem||(summary+extra+(skipped?' · '+skipped+' skipped':''))
+ $('scanStatus').textContent=status+(!keys.length&&!scanning&&(lastScan||problem)?' · No matches':$('lift').checked?' · '+keys.length+(keys.length===1?' match':' matches'):'')
+ $('more').hidden=keys.length<=visibleRows
+ $('more').textContent='Show '+Math.min(20,Math.max(0,keys.length-visibleRows))+' more'
+ return keys
+}
+$('jump').onclick=()=>$('screen').scrollIntoView({block:'start'})
+$('scope').onchange=$('lift').onchange=()=>{visibleRows=10;screenRows()}
+$('more').onclick=()=>{visibleRows+=20;screenRows()}
+$('scanNow').onclick=()=>scan(true)
+function mergePrice(item){
+ const {k,price,time,partial}=item,f=feeds[k]
+ if(k===symbol&&f&&Date.now()-f.checked<60000&&nyDate(f.asOf)===nyDate(time)&&!failed.has(k))return true
+ if(!f||failed.has(k)||nyDate(f.asOf)!==nyDate(time)||Date.now()-f.full>3600000)return false
+ if(time>=f.asOf&&(price!==f.rows.at(-1)[1]||time!==f.asOf||partial!==f.partial)){
+  const rows=stocks[k][1]
+  rows.at(-1)[1]=price
+  Object.assign(f,{asOf:time,checked:Date.now(),partial})
+  recompute(k)
  }
- }finally{scanning=false}
+ return true
+}
+async function scan(force=false){
+ if(scanning||document.hidden||(!force&&Date.now()-lastStarted<240000))return
+ lastStarted=Date.now();scanning=true;problem='';screenRows()
+ try{
+  const data=await api('market')
+  const newest=Math.max(...data.items.map(x=>x.time))
+  if(!data.items.length||Date.now()-newest>5*86400000)throw Error('Stale lists')
+  latestDay=nyDate(newest)
+  missingLists=data.missing
+  universe.clear();scored.clear()
+  for(const item of data.items)if(valid(item.k))universe.set(item.k,item)
+  completed=skipped=0;total=universe.size
+  // Mix sources so early results include all three lists.
+  const pools=['most_actives','day_gainers','day_losers'].map(group=>[...universe.values()].filter(item=>item.groups[0]===group))
+  const queue=[]
+  while(pools.some(pool=>pool.length))for(const pool of pools)if(pool.length)queue.push(pool.shift())
+  let lastDraw=0
+  async function next(){
+   while(queue.length&&!document.hidden){
+    const item=queue.shift(),k=item.k
+    const eligible=!custom.has(k)&&nyDate(item.time)===latestDay
+    let fetched=false
+    if(eligible){
+     if(!mergePrice(item)){fetched=true;await update(k)}
+     if(!failed.has(k)&&feeds[k]&&nyDate(feeds[k].asOf)>=latestDay&&models[k]?.prob>=0&&!custom.has(k)){
+      scored.add(k)
+      if(k===symbol)render()
+     }else skipped++
+    }else skipped++
+    completed++
+    if(Date.now()-lastDraw>450){screenRows();drawWatch();lastDraw=Date.now()}
+    if(fetched)await new Promise(done=>setTimeout(done,270))
+   }
+  }
+  await Promise.all([next(),next(),next()])
+  if(queue.length){problem='Scan paused · Resumes when visible';lastStarted=0}
+  else lastScan=clock(Date.now())
+ }catch{
+  problem='Market lists unavailable · '+(lastScan?'Showing results from '+lastScan:'Retry or select All loaded')
+  lastStarted=0
+ }finally{
+  scanning=false;screenRows();drawWatch()
+  if(!document.hidden&&problem.startsWith('Scan paused'))setTimeout(()=>scan(true),100)
+ }
+}
+async function refreshSaved(){
+ for(const k of new Set([...favorites,...starter])){
+  if(document.hidden)break
+  if(k===symbol||custom.has(k)||Date.now()-(feeds[k]?.checked||0)<240000||pending.has(k))continue
+  await update(k);drawWatch();screenRows()
+  await new Promise(done=>setTimeout(done,650))
+ }
 }
 calculate()
 new ResizeObserver(chart).observe($('plot'))
 refreshCurrent().then(scan)
 setInterval(()=>{if(!document.hidden)refreshCurrent()},60000)
 setInterval(scan,300000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshCurrent();scan()}})
+setInterval(refreshSaved,300000)
+if(typeof window!=='undefined')refreshSaved()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshCurrent();scan();refreshSaved()}})

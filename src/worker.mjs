@@ -44,6 +44,26 @@ async function prices(k,short){
  const partial=!!period&&latest===day(period.start)&&m.regularMarketTime<period.end&&Date.now()<period.end*1000+60000
  return {key:k,name:clean(m.longName||m.shortName||k),currency:clean(m.currency),exchange:clean(m.fullExchangeName),asOf:m.regularMarketTime*1000,partial,rows:Array.from(map).slice(-1260)}
 }
+async function discovery(){
+ const groups=['most_actives','day_gainers','day_losers']
+ const lists=await Promise.allSettled(groups.map(async group=>{
+  const data=await yahoo('/v1/finance/screener/predefined/saved?count=100&scrIds='+group,90000)
+  const quotes=data.finance.result[0].quotes
+  return quotes.filter(x=>x.market==='us_market'&&x.currency==='USD'&&x.quoteType==='EQUITY'&&ticker.test(x.symbol)&&x.regularMarketTime>0&&x.regularMarketPrice>0)
+ }))
+ const unique=new Map(),missing=[]
+ for(const [i,result] of lists.entries()){
+  if(!result.value?.length){missing.push(groups[i]);continue}
+  for(const x of result.value){
+   const k=x.symbol,prev=unique.get(k),time=x.regularMarketTime*1000
+   const row=prev&&prev.time>=time?prev:{k,time,price:x.regularMarketPrice,partial:x.marketState==='REGULAR',groups:prev?.groups||[]}
+   row.groups.push(groups[i])
+   unique.set(k,row)
+  }
+ }
+ if(!unique.size)throw Error('Market lists unavailable')
+ return {items:[...unique.values()],missing}
+}
 export default {async fetch(req){
  const {pathname,searchParams}=new URL(req.url)
  const file=pathname==='/'?'/index.html':pathname
@@ -54,6 +74,7 @@ export default {async fetch(req){
  const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
  try{
  const q=(searchParams.get('q')||'').trim()
+ if(pathname==='/api/market')return json(await discovery())
  if(pathname==='/api/search'&&q&&q.length<=80)return json(await lookup(q))
  if(pathname==='/api/prices'&&ticker.test(q))return json(await prices(q,searchParams.get('recent')==='1'))
  return json({error:'Unknown ticker or request.'},404)
