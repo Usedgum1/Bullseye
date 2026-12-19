@@ -138,3 +138,11 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #pickGrid button{padding:10px 12px;width:100%;justify-content:flex-end;border-radius:7px;color:#eeeaff}
 #pickGrid small{color:#b2b6cf;font-weight:400}
 @media(max-width:680px){#pageBar{justify-content:center;padding:12px}#pageLinks{gap:2px}#pageLinks button{min-width:24px;padding:7px 5px;font-size:13px}#tableSearch{flex:1;min-width:140px}#screen .actions{width:100%}#pickGrid button{flex-direction:column;gap:3px;padding:6px}}
+
+#riskView .tmMetrics{grid-template-columns:repeat(4,1fr)}
+#riskView summary{cursor:pointer;color:var(--accent);padding:14px 24px}
+#riskView details{border-top:1px solid #36324d}
+#riskView .riskChosen{background:#28223e}
+#riskView .riskChosen td:first-child{background:inherit}
+#riskView th,#riskView td{padding-block:12px}
+@media(max-width:740px){#riskView .tmMetrics{grid-template-columns:1fr 1fr}#riskMode{grid-column:1/-1}}

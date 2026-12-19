@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const assets={}
-for(const f of ['index.html','style.css','data.js','theme.js','table.js','app.js','select.js','select-picks.json','feed.js','time.js','history.json','lab-model.js','lab.js','trials.json','indicator-view.js','indicator-results.json','market-view.js','market-results.json','first-model.js','first-view.js','first-results.json'])assets['/'+f]=fs.readFileSync('src/'+f,'utf8')
+for(const f of ['index.html','style.css','data.js','theme.js','table.js','app.js','risk-view.js','risk-results.json','select.js','select-picks.json','feed.js','time.js','history.json','lab-model.js','lab.js','trials.json','indicator-view.js','indicator-results.json','market-view.js','market-results.json','first-model.js','first-view.js','first-results.json'])assets['/'+f]=fs.readFileSync('src/'+f,'utf8')
 // Generate neutral equivalents for the existing palette, including alpha.
 const palette=new Map()
 assets['/style.css']=assets['/style.css'].replace(/#([a-f0-9]{6}(?:[a-f0-9]{2})?)\b/gi,(color,hex)=>{

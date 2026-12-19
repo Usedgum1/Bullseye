@@ -10,7 +10,14 @@
 <footer>Yahoo Finance · Quotes may be delayed. Selected ticker refreshes every minute while visible. CSV imports stay local. Estimates are experimental and do not guarantee future returns.</footer></main>
 <main id="machine" hidden>
 <div class="tmTitle"><div><h1>Time Machine</h1><p>Rank stocks at a past close, then reveal what happened.</p></div><button id="rules">How replay works</button></div>
-<div class="labTabs"><button id="singleMode" aria-pressed="true">Single date</button><button id="labMode" aria-pressed="false">Model lab</button><button id="indicatorMode" aria-pressed="false">Indicators</button><button id="marketMode" aria-pressed="false">Market conditions</button><button id="firstMode" aria-pressed="false">First hit</button><button id="selectMode" aria-pressed="false">Selectivity</button></div>
+<div class="labTabs"><button id="singleMode" aria-pressed="true">Single date</button><button id="labMode" aria-pressed="false">Model lab</button><button id="indicatorMode" aria-pressed="false">Indicators</button><button id="marketMode" aria-pressed="false">Market conditions</button><button id="firstMode" aria-pressed="false">First hit</button><button id="selectMode" aria-pressed="false">Selectivity</button><button id="riskMode" aria-pressed="false">Downside risk</button></div>
+<section id="riskView" hidden>
+<article class="tmResults"><div class="tmBar"><div><h2>Can we avoid the drop?</h2><p>+5% before −3% · 10 trading days · Top 10 S&amp;P 500 movers per screen</p></div>
+<div class="actions"><button id="riskGuide">Test design</button><select aria-label="Downside test period" id="riskPeriod"><option value="later">2025–26</option><option>2025</option><option>2026</option><option value="tune">2024 · Tuning</option></select></div></div>
+<div id="riskSummary" role="status"></div></article>
+<article class="tmResults"><div class="tmBar"><div><h2>Which picks changed?</h2><p>Compare the original and adjusted ranks at each forecast close.</p></div><select aria-label="Risk forecast date" id="riskDate"></select></div>
+<div id="riskRows"></div></article>
+</section>
 <section id="selectView" hidden><article class="tmResults"><div class="tmBar"><div><h2>Does being selective help?</h2><p>+5% before −3% · 10 trading days · S&amp;P 500 movers</p></div><div class="actions"><select id="pickModel" aria-label="Ranking model"><option value="1">First-hit model</option><option value="0">Current model</option></select><select id="pickPeriod" aria-label="Test period"><option value="later">2025–26</option><option>2025</option><option>2026</option><option value="early">2023–24</option></select></div></div><div id="pickGrid"></div></article></section><section id="singleReplay"><article class="tmControls">
 <form id="replayForm">
 <label>Forecast date<input type="date" id="asOf" required value="2026-06-01"></label>
@@ -65,4 +72,4 @@
 <footer>Reconstructed from daily closes and volume from Yahoo Finance and <a href="https://github.com/chinobing/historical_sp500_constituents" target="_blank" rel="noopener">historical index membership</a>. Missing listings and later data revisions can affect results.</footer>
 </main>
 <dialog id="modal"><button id="dismiss" aria-label="Close">×</button><div id="body"></div></dialog>
-<script src="data.js"></script><script src="table.js"></script><script src="app.js"></script><script src="feed.js"></script><script src="time.js"></script><script src="lab-model.js"></script><script src="lab.js"></script><script src="indicator-view.js"></script><script src="market-view.js"></script><script src="first-model.js"></script><script src="first-view.js"></script><script src="select.js"></script></html>
+<script src="data.js"></script><script src="table.js"></script><script src="app.js"></script><script src="feed.js"></script><script src="time.js"></script><script src="lab-model.js"></script><script src="lab.js"></script><script src="indicator-view.js"></script><script src="market-view.js"></script><script src="first-model.js"></script><script src="first-view.js"></script><script src="select.js"></script><script src="risk-view.js"></script></html>
