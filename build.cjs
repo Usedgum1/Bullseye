@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const assets={}
-for(const f of ['index.html','style.css','data.js','app.js','feed.js','time.js','history.json','lab-model.js','lab.js','trials.json','indicator-view.js','indicator-results.json'])assets['/'+f]=fs.readFileSync('src/'+f,'utf8')
+for(const f of ['index.html','style.css','data.js','app.js','feed.js','time.js','history.json','lab-model.js','lab.js','trials.json','indicator-view.js','indicator-results.json','market-view.js','market-results.json'])assets['/'+f]=fs.readFileSync('src/'+f,'utf8')
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
