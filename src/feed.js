@@ -51,7 +51,8 @@ async function choose(k){
  if(!valid(k))return
  const id=++selection
  ++searchId;res.hidden=true;q.blur();q.value=''
- if(models[k]){notice();display(k)}else notice('Loading '+k+' prices…')
+ const cached=models[k]
+ if(cached){notice();display(k)}else notice('Loading '+k+' prices…')
  const result=await update(k)
  if(id!==selection)return
  if(!models[k])return notice(k+' · '+result)
@@ -124,7 +125,6 @@ function rankedKeys(){
  $('scanStatus').textContent=market?status:''
  return keys
 }
-$('jump').onclick=()=>$('screen').scrollIntoView({block:'start'})
 $('scope').onchange=$('lift').onchange=()=>{pageNumber=1;screenRows()}
 $('scanNow').onclick=()=>scan(true)
 function mergePrice(item){

@@ -73,7 +73,6 @@ function timePage(on){
 }
 $('timeTab').onclick=()=>timePage(true)
 $('overview').onclick=()=>timePage(false)
-$('jump').onclick=()=>{timePage(false);$('screen').scrollIntoView({block:'start'})}
 $('rules').onclick=()=>show('How replay works','<p>Prices stay hidden until you reveal results. Non-trading dates use the preceding close.</p><p>Each replay uses the latest session on or before your chosen date. Rankings use only closes through that session. A run requires at least one subsequent close at or above the target.</p><p>Movers combine up to 100 most active stocks by share volume, 100 biggest gainers and 100 biggest decliners from that day’s S&amp;P 500 membership. The original 18 are a fixed comparison group. Neither recreates the exact Yahoo market-wide list.</p><p>Each stock needs at least 250 consecutive closes, or the window length plus 110 if greater. Missing or incomplete outcomes are excluded from accuracy calculations. Forecasts are retrospective, using currently available historical data.</p><p>The score is the mean squared difference between probabilities and outcomes (Brier score). Lower is better. The benchmark uses historical hit rates at the same horizon. Longer windows are experimental.</p>')
 function resetReplay(){
  const through=$('horizon').value==='date'

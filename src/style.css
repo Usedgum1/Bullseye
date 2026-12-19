@@ -23,8 +23,8 @@ button:active:not(:disabled){transform:scale(.97)}button:disabled{cursor:default
 #period{padding:3px;background:#101119;border-radius:9px}#period .active{color:#d8ceff}
 #legend button{color:#c0c3d8}#tip{border:1px solid #48495a;box-shadow:0 6px 20px #0004}
 .link{background:#7658ee;color:white;font-weight:600}.link:hover{background:#856afa;color:white}
-.gauge path:nth-of-type(2){animation:sweep .42s ease-out}.gauge{margin-top:10px}#plot>svg{animation:appear .28s ease-out}
-@keyframes sweep{from{stroke-dasharray:0 100}}@keyframes appear{from{opacity:.5;transform:translateY(3px)}}
+#runArc{transition:stroke-dasharray .2s ease-out}.gauge{margin-top:10px}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .selected{background:#211e33}.selected td:first-child{box-shadow:inset 3px 0 #9c81ff}.bar i{background:linear-gradient(90deg,#765afb,#b39bff)}.identity:hover{color:var(--accent)}
 dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{background-color:#101119}

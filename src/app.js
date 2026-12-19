@@ -82,19 +82,36 @@ function runHealth(prob,digits=0){
 function runLabel(prob){
  return '<span class="'+runHealth(prob,1)+'">'+onePct(prob)+'</span>'
 }
+function updateGauge(count,prob,near,sim,base){
+ const gauge=$('runGauge'),missing=prob<0
+ if($('shortHistory').hidden===missing){
+  $('shortHistory').hidden=!missing
+  for(const id of ['scenario','runGauge','forecastStats','forecastBacktest'])$(id).toggleAttribute('hidden',missing)
+ }
+ if(missing){
+  $('shortHistory').textContent='Forecasts need 250 daily prices. This listing has '+count+'.'
+  return
+ }
+ const band=runHealth(prob),arc=$('runArc'),dash=prob*100+' 100'
+ if(arc.getAttribute('stroke-dasharray')!==dash)arc.setAttribute('stroke-dasharray',dash)
+ if(!gauge.classList.contains(band))gauge.setAttribute('class','gauge '+band)
+ const values={runValue:pct(prob),runBand:{runHigh:'High',runMid:'Mid',runLow:'Low'}[band],nearValue:pct(near),simValue:pct(sim),baseValue:pct(base)}
+ for(const [id,value] of Object.entries(values))if($(id).textContent!==value)$(id).textContent=value
+ const [gain,windowSize]=$('scenario').querySelectorAll('select')
+ if(+gain.value!==target)gain.value=target
+ if(+windowSize.value!==days)windowSize.value=days
+}
+$('scenario').innerHTML=picker('Target gain',[2,3,5,7,10,15,20],target,v=>'+'+v+'%')+' within '+picker('Trading days',[5,10,15,20,30],days,v=>v+' trading days')
+$('scenario').onchange=e=>{
+ if(e.target.getAttribute('aria-label')==='Target gain')target=+e.target.value
+ else days=+e.target.value
+ calculate()
+}
 function render(){
  let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
  $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
- $('prediction').innerHTML='<div class="row"><h2>Run probability</h2></div><div id="scenario"></div><svg class="gauge '+runHealth(prob)+'" viewBox="0 0 270 162"><defs><linearGradient id="arc"><stop stop-color="#7654ff"/><stop offset="1" stop-color="#b6a4ff"/></linearGradient></defs><path d="M25 126a110 110 0 0 1 220 0" stroke="#2b2c3c" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M25 126a110 110 0 0 1 220 0" stroke="var(--runColor)" stroke-width="14" fill="none" pathLength="100" stroke-dasharray="'+prob*100+' 100" stroke-linecap="round"/><g text-anchor="middle" fill="#abb2c7" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="var(--runColor)">'+pct(prob)+'</text><text x="135" y="130" font-size="14">'+({runHigh:"High",runMid:"Mid",runLow:"Low"})[runHealth(prob)]+'</text></g></svg>'+[['Similar periods',near],['Monte Carlo',sim],['Historical rate',base]].map(([label,x],i)=>'<div class="metric '+(i===2?'baseline':'')+'">'+label+'<b>'+pct(x)+'</b></div>').join('')+'<button class="link" onclick="backtest()">Backtest</button>'
  drawWatch()
- if(prob<0){$('prediction').innerHTML='<h2>Run probability</h2><p>Forecasts need 250 daily prices. This listing has '+p.length+'.</p>';chart();return}
- $('scenario').innerHTML=picker('Target gain',[2,3,5,7,10,15,20],target,v=>'+'+v+'%')+' within '+picker('Trading days',[5,10,15,20,30],days,v=>v+' trading days')
- $('scenario').onchange=e=>{
-   if(e.target.getAttribute('aria-label')==='Target gain')target=+e.target.value
-   else days=+e.target.value
-   calculate()
- }
- $('scenario').title='Based on daily closes over trading days'
+ updateGauge(p.length,prob,near,sim,base)
  chart()
 }
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
