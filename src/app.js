@@ -33,18 +33,18 @@ function prepare(rows){
  })
  return {p,returns,features}
 }
-function estimate({p,returns,features},i){
+function estimate({p,returns,features},i,windowSize=days,gain=target){
  let hist=[],f=features[i],hits=0
- for(let j=50;j<=i-days;j++){
+ for(let j=50;j<=i-windowSize;j++){
  let g=features[j],d=(g[0]-f[0])**2+(g[1]-f[1])**2+4*(g[2]-f[2])**2
- let hit=+reached(p,j);hits+=hit;hist.push([d,hit])
+ let hit=+reached(p,j,windowSize,gain);hits+=hit;hist.push([d,hit])
  }
  let base=hits/hist.length
  let near=mean(hist.sort((a,b)=>a[0]-b[0]).slice(0,60).map(x=>x[1]))
- let seed=421,count=0,limit=Math.log1p(target/100)
+ let seed=421,count=0,limit=Math.log1p(gain/100)
  for(let n=0;n<2000;n++){
  let sum=0
- for(let k=0;k<days;k++){
+ for(let k=0;k<windowSize;k++){
  seed=(Math.imul(1664525,seed)+1013904223)>>>0
  sum+=returns[i-Math.floor(seed/4294967296*126)]
  if(sum>=limit){count++;break}
@@ -52,7 +52,7 @@ function estimate({p,returns,features},i){
  let sim=count/2000
  return {base,near,sim,prob:(near+sim)/2}
 }
-function reached(p,i){for(let j=1;j<=days;j++)if(p[i+j]>=p[i]*(1+target/100))return true;return false}
+function reached(p,i,windowSize=days,gain=target){for(let j=1;j<=windowSize;j++)if(p[i+j]>=p[i]*(1+gain/100))return true;return false}
 function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1}}
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
@@ -160,6 +160,6 @@ $('upload').onclick=()=>{
 }
 let q=$('query'),res=$('results')
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true})
-document.onkeydown=e=>{if($('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){submitSearch()}}
+document.onkeydown=e=>{if($('livePage').hidden||$('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){submitSearch()}}
 
 

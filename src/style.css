@@ -49,3 +49,26 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 @media(max-width:980px){nav{flex-wrap:wrap;height:auto;padding:12px 0;gap:12px 18px}nav>button:not(#upload){order:4;padding:7px 0}nav strong{margin:0}.search{flex:1}.search input{width:100%}nav:after{content:'';order:3;flex-basis:100%;height:0;margin:-6px}}
 @media(max-width:600px){.filters,#scanStatus{padding:0 12px 12px}.filters{gap:8px}nav{gap:9px 12px}nav>button:not(#upload){font-size:13px}.rank{display:none}.filters select,#runEdit{font-size:12px;padding-left:8px}.filters select{padding-right:30px}}
 @media(max-width:390px){nav{gap:8px}.filters{gap:6px}nav>button:not(#upload){font-size:12px}}
+[hidden]{display:none!important}
+.inTime .search,.inTime #upload,.inTime #test,.inTime #help{display:none}
+.tmTitle,.tmBar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tmTitle{margin:34px 0 24px}.tmTitle h1{font-size:32px}.tmTitle p,.tmBar p,.tmEmpty p{margin-top:7px;color:#b3b8cd;line-height:1.55}
+#rules,#machine a,#tmNote button{color:#b9abff}
+.tmControls form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+.tmControls label{flex:1 1 145px;color:#c7c9db;font-size:14px;font-weight:500;min-width:0}
+.tmControls label:nth-child(2){flex-basis:181px}.tmControls label:nth-child(3){flex-basis:95px}
+.tmControls select,.tmControls input{display:block;width:100%;min-width:0;margin-top:8px;border:1px solid #393b4c;background-color:#11121b;border-radius:8px;height:43px;color:#f2f3fa;font:inherit;padding:0 11px;cursor:pointer}
+.tmControls select{padding-right:32px}.tmControls .link,.tmBar .link{margin:0;width:auto;padding:0 20px;height:43px}
+#tmNote,.tmMessage{font-size:14px;color:#aeb4ca;line-height:1.6}#tmNote{margin-top:16px}
+.tmEmpty,.tmResults{margin-top:22px}.tmEmpty{text-align:center;padding:64px 20px;background:radial-gradient(ellipse at 50% 5%,#252039,#15161f 75%)}.tmEmpty svg{width:74px;margin:0 auto 15px}.tmEmpty p{max-width:465px;margin:10px auto}
+.tmResults{padding:0;overflow:hidden}.tmBar{padding:22px 24px}.tmBar select{width:auto;margin:0;padding-right:36px;font-size:14px}
+.tmMetrics{display:grid;grid-template-columns:repeat(5,1fr);background:#201e30;border-block:1px solid #36324d;padding:18px 24px;gap:16px}.tmMetrics b{display:block;font-size:24px;margin-top:6px}.tmMetrics div:nth-child(2) b{color:#bcaeff}
+.tmMessage{padding:15px 24px}.tmResults tr{cursor:default}.tmResults td,.tmResults th{display:table-cell;padding:15px;white-space:nowrap}.tmResults td b{color:#c8bbff}.tmResults td:first-child,.tmResults th:first-child{padding-left:24px;position:sticky;left:0;background:#171820}.tmResults .identity small{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1210px){nav{gap:14px}nav strong{margin-right:0}.search input{width:110px}#upload{margin-left:0}}
+@media(max-width:1080px){nav{flex-wrap:wrap;height:auto;padding:12px 0;gap:12px 18px}nav>button:not(#upload){order:4;padding:7px 0}nav strong{margin:0}.search{flex:1}.search input{width:100%}nav:after{content:'';order:3;flex-basis:100%;height:0;margin:-6px}.tmControls form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tmMetrics b{font-size:20px}}
+@media(max-width:740px){.tmControls form,.tmMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tmBar,.tmMetrics,.tmMessage{padding:16px}.tmControls form{gap:12px}.tmControls .link{grid-column:1/-1}.tmTitle{margin:22px 0 16px}.tmResults td,.tmResults th,.tmResults td:first-child,.tmResults th:first-child{padding:12px 9px}.tmResults .rank{display:none}.tmResults .identity small{display:none}.tmControls select{padding:0 20px 0 6px;background-position:right 4px center}.tmControls input{padding:0 5px}.tmBar .link{padding:0 12px}nav{gap:10px 13px}nav>button:not(#upload){font-size:13px}.tmControls{padding:15px}.tmControls label{font-size:13px}}
+@media(max-width:525px){nav>button:not(#upload){font-size:12px}nav{gap:10px 12px}nav:after{display:none}.search{order:2;flex-basis:100%}#upload{margin-left:auto}nav>button:not(#upload){font-size:12px}.tmControls select{font-size:12px}}
+@media(max-width:365px){.tmControls form{grid-template-columns:1fr}}
+
+@media(max-width:1080px){.inTime nav:after{display:none}.inTime nav>button:not(#upload){order:0}}
+@media(max-width:525px){.inTime nav strong{width:100%}nav{column-gap:10px}}

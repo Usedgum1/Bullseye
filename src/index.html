@@ -1,12 +1,26 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RunScope · Stock analysis</title>
 <link rel="stylesheet" href="style.css">
-<header><nav><strong><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#735bfa"/><path stroke="white" stroke-width="4" stroke-linecap="round" d="M8 24l5-10m2 12L24 8m-1 16 5-10"/></svg>RunScope</strong><button id="overview" class="active">Dashboard</button><button id="jump">Screener</button><button id="test">Backtest</button><button id="help">How it works</button><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Ticker or company" aria-label="Search stocks" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div><button id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Import CSV</button></nav></header>
-<main><div id="notice" role="status" hidden></div><section id="watch" aria-label="Watchlist"></section><section id="quote"></section>
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#735bfa"/><path stroke="white" stroke-width="4" stroke-linecap="round" d="M8 24l5-10m2 12L24 8m-1 16 5-10"/></svg>RunScope</strong><button id="overview" class="active">Dashboard</button><button id="jump">Screener</button><button id="timeTab">Time Machine</button><button id="test">Backtest</button><button id="help">How it works</button><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Ticker or company" aria-label="Search stocks" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div><button id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Import CSV</button></nav></header>
+<main id="livePage"><div id="notice" role="status" hidden></div><section id="watch" aria-label="Watchlist"></section><section id="quote"></section>
 <div class="grid"><article id="history"><div class="row"><h2>Price history</h2><div id="period"></div></div><div id="legend"></div><div id="plot"></div></article>
 <article id="prediction"></article></div>
 <article id="screen"><div class="row scanhead"><div><h2>Stock screener</h2><small id="universe">US stocks · Checking market lists…</small></div><div class="actions"><button id="scanNow">Scan now</button><button id="sort">Run probability ↓</button></div></div>
 <div class="filters"><select aria-label="Stock universe" id="scope"><option value="market">US market movers</option><option value="most_actives">Most active</option><option value="day_gainers">Top gainers</option><option value="day_losers">Top decliners</option><option value="favorites">Watchlist</option><option value="loaded">All loaded</option></select><button id="runEdit" onclick="settings()"></button><label><input type="checkbox" id="lift"> Above historical rate</label></div>
 <div id="scanStatus"></div><div class="progress"><i id="done"></i></div><div class="scroll"><table><thead><tr><th>Stock</th><th>Price</th><th>1D change</th><th>30D trend</th><th>Run probability</th><th>Historical rate</th></tr></thead><tbody id="list"></tbody></table></div><button id="more" hidden>Show more</button></article>
 <footer>Yahoo Finance · Quotes may be delayed. Selected ticker refreshes every minute while visible. CSV imports stay local. Estimates are experimental and do not guarantee future returns.</footer></main>
+<main id="machine" hidden>
+<div class="tmTitle"><div><h1>Time Machine</h1><p>Rank stocks at a past close, then reveal what happened.</p></div><button id="rules">How replay works</button></div>
+<article class="tmControls">
+<form id="replayForm">
+<label>Forecast date<input type="date" id="asOf" required value="2026-06-01"></label>
+<label>Stock universe<select id="pool"><option value="movers">S&amp;P 500 movers</option><option value="all">Full S&amp;P 500</option><option value="active">Most active</option><option value="gainers">Top gainers</option><option value="losers">Top decliners</option><option value="original">Original 18 stocks</option></select></label>
+<label>Target gain<select id="goal"></select></label>
+<label>Forecast window<select id="horizon"></select></label>
+<label id="untilBox" hidden>Through date<input id="until" type="date" value="2026-12-01"></label>
+<button id="runReplay" class="link" disabled>Run screener</button>
+</form><div id="tmNote" role="status">Loading historical prices…</div></article>
+<div id="replayBody"></div>
+<footer>Reconstructed from daily closes and volume from Yahoo Finance and <a href="https://github.com/chinobing/historical_sp500_constituents" target="_blank" rel="noopener">historical index membership</a>. Missing listings and later data revisions can affect results.</footer>
+</main>
 <dialog id="modal"><button id="dismiss" aria-label="Close">×</button><div id="body"></div></dialog>
-<script src="data.js"></script><script src="app.js"></script><script src="feed.js"></script></html>
+<script src="data.js"></script><script src="app.js"></script><script src="feed.js"></script><script src="time.js"></script></html>

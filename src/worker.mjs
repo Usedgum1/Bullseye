@@ -68,7 +68,7 @@ export default {async fetch(req){
  const {pathname,searchParams}=new URL(req.url)
  const file=pathname==='/'?'/index.html':pathname
  if(Object.hasOwn(assets,file)){
- const type=file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript'
+ const type=file.endsWith('.json')?'application/json':file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript'
  return new Response(assets[file],{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-cache'}})
  }
  const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
