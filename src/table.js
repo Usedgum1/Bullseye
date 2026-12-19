@@ -13,7 +13,7 @@ function tableRows(keys,models,stocks,query,sort,desc){
  const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
  const groups=query.toLowerCase().split(',').filter(s=>s.trim()).map(part=>{
   const tests=[]
-  const words=part.replace(/\b(rsi|price|probability|prob|change|1d|trend|30d|base|history|historical)\s*(>=|<=|>|<|=)\s*\$?([+-]?(?:\d*\.?\d+))%?/g,(_,field,op,value)=>{
+  const words=part.replace(/\b(accuracy|rsi|price|probability|prob|change|1d|trend|30d|base|history|historical)\s*(>=|<=|>|<|=)\s*\$?([+-]?(?:\d*\.?\d+))%?/g,(_,field,op,value)=>{
    const key=({probability:'prob','1d':'change','30d':'trend',history:'base',historical:'base'})[field]||field
    tests.push(row=>{
     const x=row[key],v=Number(value)
@@ -25,7 +25,7 @@ function tableRows(keys,models,stocks,query,sort,desc){
  })
  const rows=keys.map(stock=>{
   const {p,prob,base}=models[stock],price=p.at(-1)
-  return {stock,price,rsi:models[stock].rsi,text:normalize(stock+' '+stocks[stock][0]),change:100*(price/p.at(-2)-1),trend:100*(price/p.slice(-30)[0]-1),prob:prob>=0?100*prob:NaN,base:prob>=0?100*base:NaN}
+  return {stock,price,accuracy:Number.isFinite(models[stock].accuracy?.rate)?100*models[stock].accuracy.rate:NaN,rsi:models[stock].rsi,text:normalize(stock+' '+stocks[stock][0]),change:100*(price/p.at(-2)-1),trend:100*(price/p.slice(-30)[0]-1),prob:prob>=0?100*prob:NaN,base:prob>=0?100*base:NaN}
  }).filter(row=>!groups.length||groups.some(match=>match(row)))
  return rows.sort((a,b)=>{
   const x=a[sort],y=b[sort]

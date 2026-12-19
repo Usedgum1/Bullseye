@@ -112,6 +112,7 @@ function rankedKeys(){
  let keys=market?[...scored].filter(k=>!failed.has(k)&&!custom.has(k)&&(scope==='market'||universe.get(k)?.groups.includes(scope))):scope==='favorites'?favorites.filter(k=>models[k]):Object.keys(models)
  const count=keys.length
  if($('lift').checked)keys=keys.filter(k=>Math.round(models[k].prob*100)>Math.round(models[k].base*100))
+ accuracyUniverse=keys
  keys=tableRows(keys,models,stocks,$('tableSearch').value,screenSort,descending)
  $('runEdit').textContent='+'+target+'% in '+days+' trading days'
  $('universe').textContent=market?count+' stocks'+(latestDay?' · '+date(latestDay):''):count+' loaded · Saved prices included'

@@ -32,3 +32,13 @@ for(const m of [0,1]){
  }
 }
 console.log('Table, RSI and selectivity checks passed')
+models.ABC.accuracy={rate:.78}
+models.XYZ.accuracy={rate:1}
+assert.deepEqual(find('','accuracy'),['XYZ','ABC','DEF'])
+assert.deepEqual(find('','accuracy',false),['ABC','XYZ','DEF'])
+assert.deepEqual(find('accuracy >= 80%'),['XYZ'])
+assert.deepEqual(find('accuracy >= 70% price < 15'),['ABC'])
+const batch=Object.fromEntries(keys.map((k,i)=>[k,{p:[1,2],accuracy:{rate:i/50}}]))
+const names=Object.fromEntries(keys.map(k=>[k,[k]]))
+assert.deepEqual(screenPage(tableRows(keys,batch,names,'','accuracy',true),2).rows,keys.slice().reverse().slice(20,40))
+console.log('Accuracy sorting, search and paging passed')

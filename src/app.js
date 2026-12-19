@@ -61,7 +61,12 @@ function reached(p,i,windowSize=days,gain=target,downside=null){
  }
  return false
 }
-function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1};models[k].rsi=wilderRSI(m.p).at(-1)}
+function recompute(k){
+ const old=models[k],m=prepare(stocks[k][1]),last=m.p.length-1-Number(!!feeds[k]?.partial)
+ const same=old&&old.last===last&&old.horizon===days&&old.gain===target&&m.p.every((p,i)=>i>last||p===old.p[i])
+ models[k]={...m,...(m.p.length>=250?estimate(m,m.p.length-1):{prob:-1}),rsi:wilderRSI(m.p).at(-1),
+  last,horizon:days,gain:target,accuracy:same?old.accuracy:undefined}
+}
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
  recompute(k)
@@ -120,6 +125,7 @@ let pageNumber=1,screenSort='prob'
 const headers=document.querySelectorAll('#screen [data-order]')
 function screenRows(){
  const keys=rankedKeys(),{page,pages,start,rows}=screenPage(keys,pageNumber)
+ queueAccuracy(keys,rows)
  pageNumber=page
  for(const b of headers){
   const active=screenSort===b.dataset.order
@@ -137,8 +143,8 @@ function screenRows(){
  $('pageLinks').innerHTML=pages>1?links+link(page+1,'Next'):''
  $('list').innerHTML=rows.map((k,index)=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+tableStamp(k)+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
- }).join('')||'<tr><td colspan="7" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+tableStamp(k)+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td></tr>'
+ }).join('')||'<tr><td colspan="8" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
 }
 function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
 for(const b of headers)b.onclick=()=>{
@@ -151,7 +157,7 @@ $('pageLinks').onclick=e=>{
  const n=Number(e.target.dataset.page)
  if(n&&n!==pageNumber){pageNumber=n;screenRows();$('screen').scrollIntoView({block:'start'})}
 }
-$('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, RSI, change (1D), trend (first to last chart close) or base (historical rate). Percentages use unrounded values.</p>')
+$('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, accuracy, RSI, change (1D), trend (first to last chart close) or base (historical rate). Percentages use unrounded values.</p>')
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
  const panel=$('rsiPanel');panel.replaceChildren();panel.onpointermove=panel.onpointerleave=null
