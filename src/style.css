@@ -220,3 +220,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 
 #comboSummary strong,.pickInfo strong{font-size:15px;line-height:1.45;letter-spacing:0;color:#eeeafa}
 @media(max-width:600px){#quote .date{margin-left:0;max-width:none}#watch{scrollbar-width:none}#comboSummary strong{font-size:14px}}
+
+#accuracyCount{display:block;margin-top:3px;font-size:12px;color:#a1a7bb}
+#accuracyValue{font-size:17px;font-variant-numeric:tabular-nums}
+#prediction #accuracyRow{padding-top:5px}

@@ -11,7 +11,8 @@
 <path d="M25 126a110 110 0 0 1 220 0" stroke="#2b2c3c" stroke-width="14" fill="none" stroke-linecap="round"/>
 <path id="runArc" d="M25 126a110 110 0 0 1 220 0" stroke="var(--runColor)" stroke-width="14" fill="none" pathLength="100" stroke-linecap="round"/>
 <g text-anchor="middle" fill="#abb2c7" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text id="runValue" x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="var(--runColor)"></text><text id="runBand" x="135" y="130" font-size="14"></text></g></svg>
-<div id="forecastStats"><div class="metric">Similar periods<b id="nearValue"></b></div><div class="metric">Monte Carlo<b id="simValue"></b></div><div class="metric baseline">Historical rate<b id="baseValue"></b></div></div>
+<div id="forecastStats"><div class="metric">Similar periods<b id="nearValue"></b></div><div class="metric">Monte Carlo<b id="simValue"></b></div><div class="metric baseline">Historical rate<b id="baseValue"></b></div>
+<div class="metric" id="accuracyRow" title="Backtested on completed windows. A forecast of 50% or more predicts the target will be reached."><span>Prediction accuracy<small id="accuracyCount">Backtested</small></span><b id="accuracyValue" aria-live="polite">…</b></div></div>
 <button id="forecastBacktest" class="link" onclick="backtest()">Backtest</button>
 </article></div>
 <article id="screen"><div class="row scanhead"><div><h2>Stock screener</h2><small id="universe"></small></div><div class="actions"><button id="scanNow">Scan now</button><input type="search" id="tableSearch" aria-label="Search screener" placeholder="Filter stocks…" aria-describedby="filterHelp"><button id="filterHelp" title="Search examples" aria-label="Search examples">?</button></div></div>

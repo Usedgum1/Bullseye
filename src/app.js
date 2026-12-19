@@ -112,6 +112,7 @@ function render(){
  $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
  drawWatch()
  updateGauge(p.length,prob,near,sim,base)
+ refreshAccuracy()
  chart()
 }
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
@@ -187,21 +188,73 @@ function show(title,html){$('body').innerHTML='<h2>'+title+'</h2>'+html;$('modal
 $('dismiss').onclick=()=>$('modal').close()
 $('overview').onclick=()=>window.scrollTo(0,0)
 
+// Use the same completed, non-overlapping forecasts on the card and in Backtest.
+function* forecastWindows(model,last,horizon,gain){
+ for(let i=last-horizon;i>=Math.max(150+horizon,last-504);i-=horizon){
+  const {prob,base}=estimate(model,i,horizon,gain)
+  const hit=+reached(model.p,i,horizon,gain)
+  yield {i,prob,base,hit}
+ }
+}
+function summarizeAccuracy(tests){
+ const correct=tests.filter(t=>(t.prob>=.5)===Boolean(t.hit)).length
+ const calls=tests.filter(t=>t.prob>=.5)
+ return {correct,total:tests.length,rate:tests.length?correct/tests.length:null,calls:calls.length,hits:calls.filter(t=>t.hit).length}
+}
+const accuracyCache=new Map()
+let currentReplay
+function refreshAccuracy(){
+ const model=models[symbol],rows=stocks[symbol][1],last=rows.length-1-Number(!!feeds[symbol]?.partial)
+ if(model.prob<0){currentReplay=null;return}
+ const key=JSON.stringify([symbol,days,target,rows.slice(0,last+1)])
+ if(currentReplay?.key===key)return
+ const job=currentReplay={key,rows,last,iterator:forecastWindows(model,last,days,target),tests:[],done:false}
+ if(accuracyCache.has(key)){
+  job.tests=accuracyCache.get(key)
+  job.done=true
+  paintAccuracy(job)
+  return
+ }
+ $('accuracyValue').textContent='…'
+ $('accuracyCount').textContent='Backtesting…'
+ setTimeout(()=>advanceReplay(job),0)
+}
+function advanceReplay(job,immediate=false){
+ if(job!==currentReplay||job.done)return
+ const deadline=performance.now()+8
+ do{
+  const step=job.iterator.next()
+  if(step.done){
+   job.done=true
+   if(accuracyCache.size>=40)accuracyCache.delete(accuracyCache.keys().next().value)
+   accuracyCache.set(job.key,job.tests)
+   paintAccuracy(job)
+   return
+  }
+  job.tests.push(step.value)
+ }while(immediate||performance.now()<deadline)
+ setTimeout(()=>advanceReplay(job),0)
+}
+function paintAccuracy(job){
+ const {correct,total,rate,calls}=summarizeAccuracy(job.tests)
+ $('accuracyValue').textContent=rate===null?'—':pct(rate)
+ $('accuracyCount').textContent=total?'Backtest · '+correct+'/'+total+' correct'+(calls===0?' · Only predicted misses':calls===total?' · Only predicted hits':''):'No completed windows'
+}
 function backtest(){
  if(models[symbol].p.length<250)return show('Backtest','<p>At least 250 daily prices are required.</p>')
- const rows=stocks[symbol][1].slice(0,feeds[symbol]?.partial?-1:undefined),m=prepare(rows),tests=[]
- for(let i=m.p.length-1-days;i>=Math.max(150+days,m.p.length-1-504);i-=days){
- let {prob,base}=estimate(m,i),hit=+reached(m.p,i)
- tests.push({i,prob,base,hit})
- }
+ refreshAccuracy()
+ advanceReplay(currentReplay,true)
+ const {rows,last,tests}=currentReplay
+ if(!tests.length)return show('Backtest','<p>No completed forecast windows.</p>')
+ const {correct,total,rate,calls,hits}=summarizeAccuracy(tests)
  let score=k=>mean(tests.map(t=>(t[k]-t.hit)**2))
- show(symbol+' backtest','<p>+'+target+'% within '+days+' trading days · '+tests.length+' non-overlapping forecasts from '+date(rows[tests.at(-1).i][0])+' through '+date(rows.at(-1)[0])+'.</p>'+[['Runs observed',tests.reduce((a,t)=>a+t.hit,0)+' of '+tests.length],['Average estimate',pct(mean(tests.map(t=>t.prob)))],['Observed rate',pct(mean(tests.map(t=>t.hit)))],['Model Brier score',score('prob').toFixed(4)],['Historical rate Brier score',score('base').toFixed(4)]].map(([k,v])=>'<div class="metric">'+k+'<b>'+v+'</b></div>').join('')+'<p>Lower scores mean smaller probability errors. '+(score('prob')<score('base')?'The model had lower error.':'The model did not beat the historical rate.')+' Results cover up to two years and may change with the period or settings.</p><button class="link" onclick="settings()">Change run settings</button>')
+ show(symbol+' backtest','<p>+'+target+'% within '+days+' trading days · '+tests.length+' non-overlapping forecasts from '+date(rows[tests.at(-1).i][0])+' through '+date(rows[last][0])+'.</p><p>At 50% or higher the model predicts a target hit. Below 50% it predicts a miss. Both count toward accuracy.</p>'+[['Prediction accuracy',pct(rate)+' · '+correct+'/'+total],['Correct hit calls',calls?hits+' of '+calls:'No calls'],['Correct miss calls',calls<total?(correct-hits)+' of '+(total-calls):'No calls'],['Runs observed',tests.reduce((a,t)=>a+t.hit,0)+' of '+tests.length],['Average estimate',pct(mean(tests.map(t=>t.prob)))],['Observed rate',pct(mean(tests.map(t=>t.hit)))],['Model Brier score',score('prob').toFixed(4)],['Historical rate Brier score',score('base').toFixed(4)]].map(([k,v])=>'<div class="metric">'+k+'<b>'+v+'</b></div>').join('')+'<p>Lower scores mean smaller probability errors. '+(score('prob')<score('base')?'The model had lower error.':'The model did not beat the historical rate.')+' Results cover up to two years and may change with the period or settings.</p><button class="link" onclick="settings()">Change run settings</button>')
 }
 function settings(){
  show('Run settings','<p>A run occurs when a daily close reaches the target gain from the starting close within the selected window.</p>'+[['Target gain','gain',[2,3,5,7,10,15,20],target,'%'],['Forecast window','days',[5,10,15,20,30],days,' trading days']].map(([label,id,opts,val,u])=>'<label>'+label+'<select id="'+id+'">'+opts.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+u+'</option>').join('')+'</select></label>').join('')+'<button id="apply" class="link">Apply to all stocks</button>')
  $('apply').onclick=()=>{days=+$('days').value;target=+$('gain').value;$('modal').close();calculate()}
 }
-$('help').onclick=()=>show('Methodology','<p>Quotes refresh every minute while visible. The screener refreshes every five minutes. CSV imports stay local.</p><p>Run probability colors use the displayed percentage. Green is 60% or higher, orange is 40% to under 60%, and red is below 40%. These describe the forecast only. Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p><b>Stock screener</b> checks up to 100 US equities each from Yahoo Finance’s most active, gainers and decliners lists. It removes duplicates and excludes stale quotes, imported files and stocks with fewer than 250 daily prices. This is a sample of market movers. High volatility can raise both the run probability and downside risk. The optional filter compares the displayed percentages. Listings that miss the latest session, fail to load or lack enough history are skipped.</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
+$('help').onclick=()=>show('Methodology','<p>Quotes refresh every minute while visible. The screener refreshes every five minutes. CSV imports stay local.</p><p>Run probability colors use the displayed percentage. Green is 60% or higher, orange is 40% to under 60%, and red is below 40%. These describe the forecast only. Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Prediction accuracy counts correct hit and miss calls using a 50% cutoff on unrounded probabilities. Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p><b>Stock screener</b> checks up to 100 US equities each from Yahoo Finance’s most active, gainers and decliners lists. It removes duplicates and excludes stale quotes, imported files and stocks with fewer than 250 daily prices. This is a sample of market movers. High volatility can raise both the run probability and downside risk. The optional filter compares the displayed percentages. Listings that miss the latest session, fail to load or lack enough history are skipped.</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
 $('upload').onclick=()=>{
  show('Import daily prices','<p>Choose a CSV with Date (YYYY-MM-DD) and Close columns. Include at least 250 unique trading days of split-adjusted USD prices. Only the latest 1,260 rows are used. Files stay in this tab until reload.</p><form id="import"><label>Ticker<input required id="ticker" maxlength="10" pattern="[A-Za-z][A-Za-z0-9.\\-]{0,9}"></label><input required type="file" accept=".csv" id="csv"><p id="error" role="alert"></p><button class="link">Analyze prices</button></form>')
  $('import').onsubmit=async e=>{
