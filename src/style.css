@@ -88,3 +88,8 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 .indStats{border-radius:10px;padding:16px}.indStats b{font-size:15px}
 #indicatorDetail summary{color:#bfb0ff;cursor:pointer;font-size:14px;font-weight:600}
 @media(max-width:780px){#indicatorSummary,.indStats{grid-template-columns:1fr;padding:14px 18px;gap:12px}#indicatorSummary b{font-size:16px}#indicatorTable td:first-child,#indicatorTable th:first-child{position:static;background:inherit}.labTabs button{font-size:13px;padding:10px}}
+
+#signalTabs{margin:0 24px 18px;background:#101118}
+#indicatorDetail h3{font-size:16px;margin:20px 0 6px}
+#indicatorTable td:first-child button{max-width:225px;white-space:normal}
+@media(max-width:580px){#signalTabs{margin:0 12px 14px}#signalTabs button{font-size:12px}#indicatorTable td:first-child button{min-width:112px;font-size:12px}}

@@ -59,15 +59,24 @@ function fit(blocks){
   return {name,description,bins}
  })
 }
+const combinations=[
+ {name:'RSI + crossover',parts:[1,4]},
+ {name:'RSI + compression',parts:[1,3]},
+ {name:'Crossover + compression',parts:[4,3]},
+ {name:'All three',parts:[1,4,3]}
+]
+function adjusted(r,parts,models){
+ // Keep each 2023-24 adjustment frozen and clip only the final probability.
+ const change=parts.reduce((v,index)=>v+(models[index].bins[r.bins[index]]?.shift??0),0)
+ return Math.max(0,Math.min(1,r.prob+change))
+}
 function evaluate(blocks,models){
  return blocks.map(({from,to,rows})=>{
   const outcomes=[null,...models].map((m,j)=>{
-   const ranked=rows.map(r=>{
-    const bin=r.bins[j-1],shift=m&&bin>=0?m.bins[bin].shift:0
-    return {...r,p:Math.max(0,Math.min(1,r.prob+shift))}
-   }).sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k))
+   const parts=m?(m.parts||[j-1]):[]
+   const ranked=rows.map(r=>({...r,p:adjusted(r,parts,models)})).sort((a,b)=>b.p-a.p||a.k.localeCompare(b.k))
    const actual=ranked.filter(r=>r.hit!==null),picks=ranked.slice(0,10).filter(r=>r.hit!==null)
-   return {error:actual.reduce((s,r)=>s+(r.hit-r.p)**2,0),hits:picks.reduce((s,r)=>s+r.hit,0),picks:picks.length,missing:m?rows.filter(r=>r.bins[j-1]<0).length:0}
+   return {error:actual.reduce((s,r)=>s+(r.hit-r.p)**2,0),hits:picks.reduce((s,r)=>s+r.hit,0),picks:picks.length,missing:rows.filter(r=>parts.some(index=>r.bins[index]<0)).length}
   })
   return {from,to,count:rows.filter(r=>r.hit!==null).length,outcomes}
  })
@@ -94,7 +103,7 @@ function summarize(windows){
  })
 }
 if(require.main===module){
- const blocks=getBlocks(),models=fit(blocks),windows=evaluate(blocks,models)
+ const blocks=getBlocks(),models=fit(blocks).concat(combinations),windows=evaluate(blocks,models)
  const groups={}
  for(const key of ['2025','2026','later','early']){
   const subset=windows.filter(w=>key==='later'?w.from>='2025':key==='early'?w.to<'2025':w.from.startsWith(key))
@@ -103,4 +112,4 @@ if(require.main===module){
  }
  fs.writeFileSync('src/indicator-results.json',JSON.stringify({models,groups,windows}))
 }
-module.exports={fit,indicators,getBlocks,evaluate,summarize}
+module.exports={adjusted,combinations,fit,indicators,getBlocks,evaluate,summarize}
