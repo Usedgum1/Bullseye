@@ -10,6 +10,15 @@ const combinedTest=(()=>{
  }
  const grid=windows=>floors.flatMap(min=>caps.flatMap(max=>limits.map(k=>score(windows,k,min,max))))
  const choose=windows=>grid(windows.filter(w=>w.from.startsWith('2024'))).filter(r=>r.max<100&&r.n>=30&&r.active>=13).sort((a,b)=>b.rate-a.rate||b.n-a.n||b.active-a.active)[0]
- return {limits,floors,caps,screen,score,grid,choose}
+ function priorGroups(windows){
+  const early=windows.filter(w=>w.from.startsWith('2024'))
+  const {k,min,max}=choose(early)
+  const baseline=score(early,k,min,max)
+  return [0,1,2,3].filter(i=>{
+   const s=score(early.filter(w=>w.regime===i),k,min,max)
+   return s.n>=10&&s.active>=4&&s.rate>baseline.rate
+  })
+ }
+ return {limits,floors,caps,screen,score,grid,choose,priorGroups}
 })()
 if(typeof module!=='undefined')module.exports=combinedTest

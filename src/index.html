@@ -14,7 +14,9 @@
 <section id="comboView" hidden>
 <article class="tmResults"><div class="tmBar"><div><h2>Can we beat 60%?</h2><p>+5% before −3% · 10 trading days · S&amp;P 500 movers</p></div>
 <div class="actions"><button id="comboGuide">Test design</button><button id="comboFrozen">Use 2024 selection</button><button id="comboExplore">View 70 / 60 test</button></div></div>
+<div class="tmBar conditionBar"><label>Market at forecast close <select id="comboMarket"><option value="all">All conditions</option><option value="prior">Above average in 2024</option><option value="0">Bullish</option><option value="1">Bearish</option><option value="2">Sideways</option><option value="3">High volatility</option></select></label><button id="conditionGuide">How conditions work</button></div>
 <div id="comboSummary" aria-live="polite">Loading results…</div></article>
+<article class="tmResults"><div class="tmBar"><div><h2>Market conditions by year</h2><p id="conditionLabel"></p></div></div><div id="conditionRows"></div></article>
 <article class="tmResults"><div class="tmBar"><div><h2>Compare pick limits</h2><p>Choose a cell to see its hit rate by year. Counts show hits / picks.</p></div>
 <div class="actions"><label>Minimum upside <select id="comboMin"></select></label><select id="comboYear" aria-label="Combined test period"><option value="later">2025–26</option><option>2025</option><option>2026</option><option>2024</option></select></div></div>
 <div id="comboGrid"></div></article>

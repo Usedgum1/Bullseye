@@ -26,7 +26,7 @@
   const rank=(list,k)=>list.findIndex(r=>r.k===k)+1||'—'
   const rows=[...test,...base.filter(r=>!test.some(t=>t.k===r.k))].map(r=>{
    const before=rank(base,r.k),after=rank(test,r.k)
-   return '<tr><td>'+r.k+(before==='—'?' · Added':after==='—'?' · Removed':'')+'</td><td>'+before+'</td><td>'+after+'</td><td>'+pct(r.prob)+'</td><td>'+pct(r.risk)+'</td><td class="'+(r.result==='up'?'gain':r.result==='down'?'loss':'')+'">'+({up:'+5% first',down:'−3% first',timeout:'Neither'})[r.result]+'</td></tr>'
+   return '<tr><td>'+r.k+(before==='—'?' · Added':after==='—'?' · Removed':'')+'</td><td>'+before+'</td><td>'+after+'</td><td>'+runLabel(r.prob)+'</td><td>'+pct(r.risk)+'</td><td class="'+(r.result==='up'?'gain':r.result==='down'?'loss':'')+'">'+({up:'+5% first',down:'−3% first',timeout:'Neither'})[r.result]+'</td></tr>'
   })
   const hits=list=>list.filter(r=>r.result==='up').length
   $('riskRows').innerHTML=message('Through '+date(w.to)+' · '+added+(added===1?' replacement':' replacements')+' · '+hits(base)+' current hits vs. '+hits(test)+' adjusted hits. Risk is the estimated chance of −3% first.')+table(['Stock','Current rank','New rank','Any +5%','Risk','Outcome'],rows)

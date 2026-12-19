@@ -117,7 +117,7 @@ function renderReplay(){
  }else if(results)html+='<p class="tmMessage">No complete outcomes for this group.</p>'
  if(rows.length){
  html+='<div class="scroll"><table><thead><tr><th>Stock</th><th>Entry</th><th>Forecast</th>'+(results?'<th>First hit</th><th>Peak</th><th>Low</th><th>End return</th>':'<th>Similar periods</th><th>Monte Carlo</th><th>Historical rate</th>')+'</tr></thead><tbody>'
- html+=selected.map((r,j)=>'<tr><td><div class="identity"><span class="rank">'+(j+1)+'</span>'+r.k+'<small>'+archive.names[r.k]+'</small></div></td><td>$'+r.entry.toFixed(2)+'</td><td><b>'+onePct(r.prob)+'</b></td>'+(results?(r.pending?'<td colspan="4">Incomplete</td>':'<td>'+(r.hit?'<span class="gain">'+date(r.first,{month:'short',day:'numeric'})+'</span>':'Miss')+'</td><td>'+signed(r.peak)+'</td><td>'+signed(r.low)+'</td><td>'+signed(r.end)+'</td>'):'<td>'+onePct(r.near)+'</td><td>'+onePct(r.sim)+'</td><td>'+onePct(r.base)+'</td>')+'</tr>').join('')
+ html+=selected.map((r,j)=>'<tr><td><div class="identity"><span class="rank">'+(j+1)+'</span>'+r.k+'<small>'+archive.names[r.k]+'</small></div></td><td>$'+r.entry.toFixed(2)+'</td><td><b>'+runLabel(r.prob)+'</b></td>'+(results?(r.pending?'<td colspan="4">Incomplete</td>':'<td>'+(r.hit?'<span class="gain">'+date(r.first,{month:'short',day:'numeric'})+'</span>':'Miss')+'</td><td>'+signed(r.peak)+'</td><td>'+signed(r.low)+'</td><td>'+signed(r.end)+'</td>'):'<td>'+onePct(r.near)+'</td><td>'+onePct(r.sim)+'</td><td>'+onePct(r.base)+'</td>')+'</tr>').join('')
  html+='</tbody></table></div>'
  }
  $('replayBody').innerHTML=html+'</article>'

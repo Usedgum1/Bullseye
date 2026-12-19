@@ -68,7 +68,7 @@ function paintLab(){
   const button=e.target.closest('button[data-index]')
   if(!button)return
   const i=+button.dataset.index,x=live.windows[i],y=test.windows[i]
-  const item=r=>'<span>'+r.k+' <small>'+onePct(r.p)+'</small> <b class="'+(r.hit?'gain':'loss')+'">'+(r.hit===null?'N/A':r.hit?'Hit':'Miss')+'</b></span>'
+  const item=r=>'<span>'+r.k+' <small>'+runLabel(r.p)+'</small> <b class="'+(r.hit?'gain':'loss')+'">'+(r.hit===null?'N/A':r.hit?'Hit':'Miss')+'</b></span>'
   show(date(x.from),'<p>+5% through '+date(x.to)+' · Ranked by forecast</p><div class="pair"><b>Live</b><b>Test</b>'+x.picks.map((r,j)=>item(r)+item(y.picks[j])).join('')+'</div>')
  }
 }

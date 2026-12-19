@@ -10,7 +10,7 @@
 html[data-theme=black]{--accent:white;background:black}
 [data-theme=black] body,[data-theme=black] header{background:black;color:white}
 [data-theme=black] article{background:#101010;border-color:#282828}
-[data-theme=black] :is(.logo svg,nav strong svg,.gauge,#rsiPanel svg,#legend i,.tmResults svg){filter:grayscale(1)}
+[data-theme=black] :is(.logo svg,nav strong svg,#rsiPanel svg,#legend i,.tmResults svg){filter:grayscale(1)}
 [data-theme=black] #plot svg{fill:#aaa}
 [data-theme=black] #plot stop{stop-color:#ddd}
 [data-theme=black] #plot path[stroke="#303440"]{stroke:#333}
@@ -29,3 +29,10 @@ html[data-theme=black]{--accent:white;background:black}
 [data-theme=black] #list path[stroke="#ff718b"]{stroke:#ff6068}
 [data-theme=black] #legend button:first-child i{background:white!important}
 @media(min-width:1000px) and (max-width:1360px){nav{flex-wrap:wrap;height:auto;padding:12px 0;gap:12px}nav>button:not(#upload){height:auto;padding-bottom:5px}#upload{margin-left:0}}
+.runHigh{--runColor:#40df9b}
+.runMid{--runColor:#ffad4a}
+.runLow{--runColor:#ff6879}
+:is(.runHigh,.runMid,.runLow),#list :is(.runHigh,.runMid,.runLow) b{color:var(--runColor)}
+#list .bar i{background:var(--runColor)}
+[data-theme=black] .gauge path:first-of-type{stroke:#333}
+[data-theme=black] .gauge g{fill:#bbb}
