@@ -4,9 +4,22 @@ const cache=new Map()
 async function yahoo(path,ttl){
  const prev=cache.get(path)
  if(prev&&prev.until>Date.now())return prev.data
- const r=await fetch('https://query1.finance.yahoo.com'+path,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
- if(!r.ok)throw Error(r.status===404?'missing':'provider')
- const data=await r.json()
+ let data,error
+ for(const host of ['query1.finance.yahoo.com','query2.finance.yahoo.com']){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),5500)
+  try{
+   const r=await fetch('https://'+host+path,{headers:{Accept:'application/json','User-Agent':'RunScope/1.0 (personal market research)'},signal:controller.signal})
+   if(r.status===404)throw Error('missing')
+   if(!r.ok){error='HTTP '+r.status;continue}
+   data=await r.json()
+   break
+  }catch(e){
+   if(e.message==='missing')throw e
+   error=e.name+' '+String(e.message).slice(0,85)
+  }finally{clearTimeout(timer)}
+ }
+ if(!data)throw Error(error)
  if(cache.size>=60)cache.delete(cache.keys().next().value)
  cache.set(path,{until:Date.now()+ttl,data})
  return data
@@ -45,6 +58,6 @@ export default {async fetch(req){
  if(pathname==='/api/prices'&&ticker.test(q))return json(await prices(q,searchParams.get('recent')==='1'))
  return json({error:'Unknown ticker or request.'},404)
  }catch(e){
- return e.message==='missing'?json({error:'No equity or ETF found for this ticker.'},404):json({error:'Market data temporarily unavailable. Try again shortly.'},503)
+ return e.message==='missing'?json({error:'No equity or ETF found for this ticker.'},404):json({error:'Market data unavailable ('+e.message+'). Try again shortly.'},503)
  }
 }}
