@@ -63,6 +63,7 @@ async function loadReplay(){
  }finally{fetching=false}
 }
 function timePage(on){
+ $('preferences').hidden=true;$('preferencesTab').classList.remove('active')
  $('livePage').hidden=on;$('machine').hidden=!on
  document.body.classList.toggle('inTime',on)
  $('overview').classList.toggle('active',!on);$('timeTab').classList.toggle('active',on)

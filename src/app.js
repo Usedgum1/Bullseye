@@ -61,7 +61,7 @@ function reached(p,i,windowSize=days,gain=target,downside=null){
  }
  return false
 }
-function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1}}
+function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1};models[k].rsi=wilderRSI(m.p).at(-1)}
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
  recompute(k)
@@ -73,7 +73,7 @@ function logo(k){
  return '<span class="logo">'+(icons[k]?'<svg viewBox="0 0 32 32">'+icons[k]+'</svg>':k.slice(0,2))+'</span>'
 }
 function change(p,full=false){if(p.length<2)return '';let v=p.at(-1),d=v-p.at(-2),sign=d>=0?'+':'−'
- return '<span class="'+(d>=0?'gain':'loss')+'">'+(full?sign+money(Math.abs(d))+' (':'')+sign+Math.abs(d/p.at(-2)*100).toFixed(2)+'%'+(full?')':'')+'</span>'}
+ return '<span class="'+(d>0?'gain':d<0?'loss':'flat')+'">'+(full?sign+money(Math.abs(d))+' (':'')+sign+Math.abs(d/p.at(-2)*100).toFixed(2)+'%'+(full?')':'')+'</span>'}
 const date=(s,fmt={month:'short',day:'numeric',year:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString('en-US',fmt)
 function render(){
  let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
@@ -91,18 +91,45 @@ function render(){
  chart()
 }
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
-let visibleRows=10
+let pageNumber=1,screenSort='prob'
+const headers=document.querySelectorAll('#screen [data-order]')
 function screenRows(){
- $('sort').textContent='Run probability '+(descending?'↓':'↑')
- $('list').innerHTML=rankedKeys().slice(0,visibleRows).map((k,index)=>{
+ const keys=rankedKeys(),{page,pages,start,rows}=screenPage(keys,pageNumber)
+ pageNumber=page
+ for(const b of headers){
+  const active=screenSort===b.dataset.order
+  b.lastElementChild.textContent=active?(descending?'↓':'↑'):'↕'
+  if(active)b.parentElement.setAttribute('aria-sort',descending?'descending':'ascending')
+  else b.parentElement.removeAttribute('aria-sort')
+ }
+ $('pageCount').textContent=keys.length?(start+1)+'–'+(start+rows.length)+' of '+keys.length+' stocks':'0 stocks'
+ const link=(p,label)=>'<button data-page="'+p+'" '+(p===page?'aria-current="page" ':p<1||p>pages?'disabled ':'')+'>'+label+'</button>'
+ let links=link(page-1,'Previous'),prev=0
+ for(let n=1;n<=pages;n++)if(n===1||n===pages||Math.abs(n-page)<=1){
+  if(n>prev+1)links+='<span>…</span>'
+  links+=link(n,n);prev=n
+ }
+ $('pageLinks').innerHTML=pages>1?links+link(page+1,'Next'):''
+ $('list').innerHTML=rows.map((k,index)=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+'<small class="stamp">'+rowStamp(k)+'</small></td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(prob<0?'—':'<span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
- }).join('')
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+'<small class="stamp">'+rowStamp(k)+'</small></td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
+ }).join('')||'<tr><td colspan="7" class="emptyScreen">'+($('tableSearch').value?'No matches. Try another search or clear the filters.':'No stocks to show yet.')+'</td></tr>'
 }
 function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
-$('sort').onclick=()=>{descending=!descending;visibleRows=10;screenRows()}
+for(const b of headers)b.onclick=()=>{
+ const key=b.dataset.order
+ descending=key===screenSort?!descending:key!=='stock'
+ screenSort=key;pageNumber=1;screenRows()
+}
+$('tableSearch').oninput=()=>{pageNumber=1;screenRows()}
+$('pageLinks').onclick=e=>{
+ const n=Number(e.target.dataset.page)
+ if(n&&n!==pageNumber){pageNumber=n;screenRows();$('screen').scrollIntoView({block:'start'})}
+}
+$('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, RSI, change (1D), trend (first to last chart close) or base (historical rate). Percentages use unrounded values.</p>')
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
+ const panel=$('rsiPanel');panel.replaceChildren();panel.onpointermove=panel.onpointerleave=null
  if(n<2){el.textContent='Waiting for another trading session.';el.onpointermove=el.onpointerleave=null;return}
  let series=[a,...[20,50].map(len=>a.map((_,j)=>{let end=p.length-n+j+1;return end<len?null:mean(p.slice(end-len,end))}))]
  let vals=series.filter((_,i)=>!hidden.has(i)).flat().filter(v=>v!=null),min=Math.min(...vals),max=Math.max(...vals),span=max-min||max*.02,lo=min-span*.07,hi=max+span*.07
@@ -124,9 +151,12 @@ function chart(){
  if(!i)s+='<path d="'+d+'V'+(h+6)+'H4Z" fill="url(#fade)"/>'
  s+='<path d="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?1.8:2.5)+'" stroke-linejoin="round"/>'
  })
- el.innerHTML=s+'<circle cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#9784ff"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
- el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');t.hidden=false;t.innerHTML=date(rows[j][0])+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+labels[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
- el.onpointerleave=()=>{$('tip').hidden=true;$('cursor').removeAttribute('d')}
+ el.innerHTML=s+'<circle class="'+(p.at(-1)>p.at(-2)?'rise':p.at(-1)<p.at(-2)?'fall':'flat')+'" cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#9784ff"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
+ const rsi=wilderRSI(p).slice(-n),ry=v=>84-.8*v
+ const valueAt=j=>rsi[j]==null?'—':rsi[j].toFixed(1)
+ panel.innerHTML='<div>RSI (14) <b id="rsiValue">'+valueAt(n-1)+'</b><small>Wilder · 14 sessions</small></div>'+(p.length<15?'Requires 15 prices':'<svg width="100%" height="88" fill="#abb2c7" font-size="12"><rect x="4" y="28" width="'+Math.max(0,w-4)+'" height="32" fill="#9682ff12"/>'+[70,30].map(v=>'<path stroke="#626079" stroke-dasharray="4 4" d="M4 '+ry(v)+'H'+w+'"/><text x="'+(W-1)+'" y="'+(ry(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+'<path stroke="#bb9aff" fill="none" stroke-width="1.8" d="'+line(rsi,x,ry)+'"/><circle cx="'+w+'" cy="'+ry(rsi.at(-1))+'" r="3" fill="#bb9aff"/><path id="rsiCursor" stroke="#8696af" stroke-dasharray="4 3"/></svg>')
+ panel.onpointermove=el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');$('rsiValue').textContent=valueAt(j);$('rsiCursor')?.setAttribute('d','M'+x(j)+' 4v80');t.hidden=false;t.innerHTML=date(rows[j][0])+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+labels[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
+ panel.onpointerleave=el.onpointerleave=()=>{$('rsiValue').textContent=valueAt(n-1);$('rsiCursor')?.removeAttribute('d');$('tip').hidden=true;$('cursor').removeAttribute('d')}
 }
 function toggle(i){if(!i)return;hidden.has(i)?hidden.delete(i):hidden.add(i);chart()}
 function show(title,html){$('body').innerHTML='<h2>'+title+'</h2>'+html;$('modal').showModal()}
@@ -168,6 +198,6 @@ $('upload').onclick=()=>{
 }
 let q=$('query'),res=$('results')
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true})
-document.onkeydown=e=>{if($('livePage').hidden||$('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){submitSearch()}}
+document.onkeydown=e=>{if($('livePage').hidden||$('modal').open||e.target.tagName==='SELECT'||e.target===$('tableSearch'))return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){submitSearch()}}
 
 

@@ -1,6 +1,7 @@
 const liveMix=[50,50,0],testedMix=[0,25,75]
 let trials,periodKey='later',pickCount=10,labLoading=false
 function selectLab(on){
+ $('selectMode').setAttribute('aria-pressed',false);$('selectView').hidden=true
  $('firstMode').setAttribute('aria-pressed',false);$('firstView').hidden=true
  $('marketMode').setAttribute('aria-pressed',false);$('marketView').hidden=true
  $('indicatorMode').setAttribute('aria-pressed',false);$('indicatorView').hidden=true

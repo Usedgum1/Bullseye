@@ -1,0 +1,31 @@
+#preferences{max-width:780px;padding-top:36px}
+#preferences article{margin-top:24px}
+#preferences p{font-size:14px;margin:8px 0 20px;color:#aaa}
+.themeOptions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.themeOptions button{flex-wrap:wrap;padding:12px;border:1px solid #474747;border-radius:14px;text-align:left;color:white}
+.themeOptions button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.themeOptions button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:var(--accent)}
+.sample{width:100%;height:110px;border-radius:8px;background:linear-gradient(#9784ff 0 0) 12% 24%/36% 10% no-repeat,linear-gradient(145deg,transparent 47%,#947bff 48% 50%,transparent 51%) center bottom/86% 60% no-repeat,linear-gradient(#10101c,#292047)}
+[data-choice=black] .sample{filter:grayscale(1) contrast(1.6)}
+html[data-theme=black]{--accent:white;background:black}
+[data-theme=black] body,[data-theme=black] header{background:black;color:white}
+[data-theme=black] article{background:#101010;border-color:#282828}
+[data-theme=black] :is(.logo svg,nav strong svg,.gauge,#rsiPanel svg,#legend i,.tmResults svg){filter:grayscale(1)}
+[data-theme=black] #plot svg{fill:#aaa}
+[data-theme=black] #plot stop{stop-color:#ddd}
+[data-theme=black] #plot path[stroke="#303440"]{stroke:#333}
+[data-theme=black] #plot path[stroke="#9784ff"]{stroke:white}
+[data-theme=black] #plot path[stroke="#ffc372"]{stroke:#aaa;stroke-dasharray:6 3}
+[data-theme=black] #plot path[stroke="#40d8d1"]{stroke:#888;stroke-dasharray:2 3}
+[data-theme=black] #plot #cursor{stroke:#999}
+[data-theme=black] #plot .rise{fill:#32de89}
+[data-theme=black] #plot .fall{fill:#ff505a}
+[data-theme=black] #plot .flat{fill:white}
+[data-theme=black] .gain{color:#36e28d!important}
+[data-theme=black] .loss{color:#ff6068!important}
+[data-theme=black] .price .gain{background:#082819}
+[data-theme=black] .price .loss{background:#310e10}
+[data-theme=black] #list path[stroke="#36deb2"]{stroke:#36e28d}
+[data-theme=black] #list path[stroke="#ff718b"]{stroke:#ff6068}
+[data-theme=black] #legend button:first-child i{background:white!important}
+@media(min-width:1000px) and (max-width:1360px){nav{flex-wrap:wrap;height:auto;padding:12px 0;gap:12px}nav>button:not(#upload){height:auto;padding-bottom:5px}#upload{margin-left:0}}

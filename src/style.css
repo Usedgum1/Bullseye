@@ -116,3 +116,25 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #firstView td,#firstView th{padding:13px 16px}
 @media(max-width:740px){#firstView .tmMetrics{grid-template-columns:repeat(2,1fr)}#firstScore p,#firstList p,#firstScore details{padding:12px 16px}#firstView td,#firstView th{padding:10px}#firstScore td:first-child{white-space:normal;min-width:90px}}
 @media(max-width:510px){#firstMode{grid-column:1/-1}}
+
+#rsiPanel{border-top:1px solid #303140;padding-top:12px;margin-top:12px;color:#c9cadd;font-size:13px}
+#rsiPanel b{color:#c5a3ff;margin-left:6px}#rsiPanel small{float:right;color:#aab0c6}
+#tableSearch{background:#11121b;border:1px solid #393b50;color:#eeeefa;border-radius:9px;font-size:14px;padding:9px 12px;max-width:100%;width:232px;color-scheme:dark}
+#screen td,#screen th{display:table-cell;padding:13px clamp(9px,1.1vw,18px);white-space:nowrap}
+#screen th button{font-size:13px;margin-left:auto;gap:4px}
+#screen th:first-child button{margin-left:0}
+#screen th span{color:#86899e}#screen [aria-sort] button,#screen [aria-sort] span,#filterHelp{color:#b8a8ff}
+#pageBar,#pageLinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#pageBar{padding:16px 20px;justify-content:space-between;color:#abb1c9;font-size:13px;border-top:1px solid #303140}
+#pageLinks button{padding:8px;min-width:30px;justify-content:center;border-radius:7px}
+#pageLinks button:hover,#pickGrid button:hover{background:#29283c}
+#pageLinks button:disabled{opacity:.45}
+#pageLinks [aria-current],#pickGrid button[aria-pressed=true]{background:#423573;color:white}
+#screen .emptyScreen{text-align:center;padding:30px;white-space:normal}
+#firstMode{grid-column:auto}
+.pickNote,.pickInfo{padding:14px 22px;color:#b9bed3;font-size:14px;line-height:1.65}
+.pickInfo{background:#242039}.pickInfo strong{color:#d2c6ff;font-size:17px}
+#pickGrid td:not(:first-child){padding:3px}
+#pickGrid button{padding:10px 12px;width:100%;justify-content:flex-end;border-radius:7px;color:#eeeaff}
+#pickGrid small{color:#b2b6cf;font-weight:400}
+@media(max-width:680px){#pageBar{justify-content:center;padding:12px}#pageLinks{gap:2px}#pageLinks button{min-width:24px;padding:7px 5px;font-size:13px}#tableSearch{flex:1;min-width:140px}#screen .actions{width:100%}#pickGrid button{flex-direction:column;gap:3px;padding:6px}}

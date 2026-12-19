@@ -106,10 +106,7 @@ function rankedKeys(){
  let keys=market?[...scored].filter(k=>!failed.has(k)&&!custom.has(k)&&(scope==='market'||universe.get(k)?.groups.includes(scope))):scope==='favorites'?favorites.filter(k=>models[k]):Object.keys(models)
  const count=keys.length
  if($('lift').checked)keys=keys.filter(k=>Math.round(models[k].prob*100)>Math.round(models[k].base*100))
- keys.sort((a,b)=>{
-  const x=models[a].prob,y=models[b].prob
-  return x<0||y<0?y-x:(y-x)*(descending?1:-1)||a.localeCompare(b)
- })
+ keys=tableRows(keys,models,stocks,$('tableSearch').value,screenSort,descending)
  $('runEdit').textContent='+'+target+'% in '+days+' trading days'
  $('universe').textContent=market?count+' scored · '+total+' unique US movers'+(latestDay?' · '+date(latestDay):''):count+' loaded · Includes saved prices'
  $('scanNow').disabled=scanning
@@ -119,13 +116,10 @@ function rankedKeys(){
  const extra=missingLists.length?' · Missing '+missingLists.join(', ').replaceAll('_',' '):''
  const status=problem||(summary+extra+(skipped?' · '+skipped+' skipped':''))
  $('scanStatus').textContent=status+(!keys.length&&!scanning&&(lastScan||problem)?' · No matches':$('lift').checked?' · '+keys.length+(keys.length===1?' match':' matches'):'')
- $('more').hidden=keys.length<=visibleRows
- $('more').textContent='Show '+Math.min(20,Math.max(0,keys.length-visibleRows))+' more'
  return keys
 }
 $('jump').onclick=()=>$('screen').scrollIntoView({block:'start'})
-$('scope').onchange=$('lift').onchange=()=>{visibleRows=10;screenRows()}
-$('more').onclick=()=>{visibleRows+=20;screenRows()}
+$('scope').onchange=$('lift').onchange=()=>{pageNumber=1;screenRows()}
 $('scanNow').onclick=()=>scan(true)
 function mergePrice(item){
  const {k,price,time,partial}=item,f=feeds[k]
