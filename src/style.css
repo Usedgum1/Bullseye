@@ -7,7 +7,8 @@
 @media(max-width:780px){td:nth-child(4),th:nth-child(4){display:none}}
 @media(max-width:640px){td:nth-child(6),th:nth-child(6),.bar{display:none}.identity .logo{display:none}td,th{font-size:12px;padding:12px 5px}th{white-space:normal}}
 :root{color-scheme:dark;--accent:#b5a6ff}
-header{background:#12131b}strong svg{box-shadow:0 3px 18px #795cff26;border-radius:10px}nav strong{letter-spacing:-.75px}
+header{background:#12131b}nav strong{letter-spacing:-.75px}.brandLogo{height:46px;width:auto;display:block;border-radius:8px}
+@media(max-width:570px){.brandLogo{height:38px}}
 input::placeholder{color:#9a9fb8}button,select,tr{transition:color .16s,background-color .16s,border-color .16s,transform .16s}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #b8afff;outline-offset:3px}
 button:active:not(:disabled){transform:scale(.97)}button:disabled{cursor:default}
@@ -50,7 +51,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 @media(max-width:600px){.filters,#scanStatus{padding:0 12px 12px}.filters{gap:8px}nav{gap:9px 12px}nav>button:not(#upload){font-size:13px}.rank{display:none}.filters select,#runEdit{font-size:12px;padding-left:8px}.filters select{padding-right:30px}}
 @media(max-width:390px){nav{gap:8px}.filters{gap:6px}nav>button:not(#upload){font-size:12px}}
 [hidden]{display:none!important}
-.inTime .search,.inTime #upload,.inTime #test,.inTime #help{display:none}
+.inTime .search,.inTime #upload,.inTime #test,.inCrypto .search,.inCrypto #upload{display:none}
 .tmTitle,.tmBar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .tmTitle{margin:34px 0 24px}.tmTitle h1{font-size:32px}.tmTitle p,.tmBar p,.tmEmpty p{margin-top:7px;color:#b3b8cd;line-height:1.55}
 #rules,#machine a,#tmNote button{color:#b9abff}
@@ -177,6 +178,19 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #scenario{margin:16px 0 0}
 #legend{margin:14px 0 10px}
 #plot{min-height:260px}
+.livePlot{position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(120% 90% at 82% -8%,#2c2260 0%,#141522 48%,#0d0e16 100%);box-shadow:inset 0 1px 0 #ffffff10,inset 0 0 80px #0004}
+#plot.livePlot{height:348px}
+.liveCanvas{position:absolute;inset:0;width:100%;height:100%}
+.liveRsi{display:block;width:100%;height:92px}
+.liveRsiLabel{margin-bottom:4px}
+.liveCanvas{cursor:crosshair}
+.liveTip{position:absolute;z-index:2;display:flex;flex-direction:column;gap:2px;background:#161826e8;backdrop-filter:blur(14px);color:#fff;font-size:13px;line-height:1.35;padding:8px 12px;border-radius:12px;pointer-events:none;border:1px solid #5a4d88;box-shadow:0 12px 32px #0007}
+.liveTip b{font-size:15px;letter-spacing:-.2px}
+.liveTip span{color:#c5c9dc;font-size:12px}
+.liveBadge{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:#12131dcc;border:1px solid #3b3560;color:#d7d0ff;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;pointer-events:none;backdrop-filter:blur(10px)}
+.liveBadge i{width:7px;height:7px;border-radius:50%;background:#3ee0a8;box-shadow:0 0 10px #3ee0a8;animation:livePulse 1.6s ease-out infinite}
+@keyframes livePulse{0%{transform:scale(.85);opacity:.7}70%{transform:scale(1.25);opacity:1}100%{transform:scale(.85);opacity:.7}}
+#cryptoPlot.livePlot{height:348px;min-height:348px}
 #rsiPanel{padding-top:10px;margin-top:10px}
 #rsiPanel svg{display:block}
 #history,#prediction,#screen,.tmResults,.tmControls{border-radius:16px}
@@ -214,6 +228,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #machine .labTabs button{font-size:13px;padding:9px 4px}
  #quote{margin:15px 0}
  #plot{min-height:220px}
+ #plot.livePlot,#cryptoPlot.livePlot{height:280px;min-height:280px}
  #prediction .gauge{max-width:245px}
  #prediction .metric{padding:9px 0}
 }
@@ -235,3 +250,62 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 
 #legend{flex-wrap:wrap}#legend small{font-size:12px;margin-left:auto;color:#aab1ca}
 @media(max-width:600px){#legend small{width:100%}#period button{padding-inline:6px}}
+
+#cryptoQuote,#cryptoHistory .row,#cryptoLegend,#cryptoPeriod,#cryptoPrediction .metric{display:flex;align-items:center}
+#cryptoQuote{margin:25px 0;gap:18px;flex-wrap:wrap}
+#cryptoHistory{display:flex;flex-direction:column}
+#cryptoPeriod{gap:4px;padding:3px;background:#101119;border-radius:9px}
+#cryptoPeriod button{padding:7px 11px;border-radius:7px}
+#cryptoPeriod .active{background:#39305f;color:#d8ceff}
+#cryptoLegend{gap:20px;margin:20px 0 12px;flex-wrap:wrap}
+#cryptoLegend button{font-weight:500;font-size:13px;color:#c0c3d8}
+#cryptoLegend i{width:16px;height:3px;border-radius:4px}
+#cryptoLegend small{font-size:12px;margin-left:auto;color:#aab1ca}
+#cryptoPlot{position:relative;flex:1;min-height:300px}
+#cryptoPlot>svg{position:absolute;inset:0}
+#cryptoTip{position:absolute;background:#222333;color:white;font-size:13px;line-height:1.7;padding:10px 14px;border-radius:8px;pointer-events:none;top:15px;border:1px solid #48495a}
+#cryptoRsi{border-top:1px solid #303140;padding-top:10px;margin-top:10px;color:#c9cadd;font-size:13px}
+#cryptoRsi b{color:#c5a3ff;margin-left:6px}#cryptoRsi svg{display:block}
+#cryptoPrediction{display:flex;flex-direction:column}
+#cryptoFiveNote{margin:8px 0 6px;color:#aab0c7;font-size:14px;line-height:1.45}
+#cryptoWithin[hidden],#cryptoScenario select[hidden]{display:none}
+#cryptoFiveNote b{color:#f3f3fa;font-weight:650}
+#cryptoPrediction .link{margin-top:12px}
+#cryptoPrediction .metric{padding:12px 0;font-variant-numeric:tabular-nums;justify-content:space-between}
+#cryptoPrediction .gauge{flex:1 0 auto;max-height:210px;max-width:310px;margin:10px auto}
+#cryptoScenario{display:flex;align-items:center;gap:9px;color:#aab0c7;font-size:14px;margin:13px 0 6px}
+#cryptoScenario select{width:auto;margin:0;padding:6px 28px 6px 10px;background-color:#222430;background-position:right 6px center;cursor:pointer;font-weight:600;color:#e6e5f6;border-radius:7px}
+#cryptoWinCount{display:block;margin-top:3px;font-size:12px;color:#a1a7bb}
+#cryptoWins{font-size:17px;font-variant-numeric:tabular-nums}
+#cryptoNotice{position:sticky;top:8px;z-index:2;background:#27233e;color:#e4deff;padding:12px;border-radius:10px;margin:8px 0;font-size:14px}
+.bitcoinLogo{background:#f7931a;color:#fff;font-size:28px}
+#cryptoMachine .tmTitle p{margin-top:7px;color:#b3b8cd}
+#cryptoWalk .tmMetrics{grid-template-columns:repeat(5,1fr)}
+@media(max-width:850px){#cryptoQuote .price{border:0;margin:0;padding:0}#cryptoHistory .row,#cryptoPrediction .row{flex-wrap:wrap;gap:10px}#cryptoPlot{min-height:270px}#cryptoLegend{gap:12px}}
+@media(max-width:740px){#cryptoWalk .tmMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){#cryptoQuote{margin:16px 0}#cryptoPlot{min-height:225px}#cryptoPlot.livePlot{height:260px;min-height:260px}#cryptoPeriod button{flex:1;justify-content:center}#cryptoHistory .row{flex-direction:column;align-items:stretch}}
+#screen th button[data-order]{white-space:normal;line-height:1.25;text-align:right}
+#screen th button:is([data-order=prob],[data-order=base],[data-order=advantage],[data-order=downside]){max-width:104px}
+#screen td,#screen th{padding-inline:10px}
+#screen .bar{width:46px;margin-right:7px}
+#screen .identity small{max-width:125px}
+#screen td:first-child,#screen th:first-child{position:sticky;left:0;background:#171820;z-index:1}
+#screen tr.selected td:first-child{background:#242139}
+@media(max-width:1290px){#screen .identity small{display:none}#screen .bar{display:none}}
+@media(max-width:600px){#screen td,#screen th{padding-inline:8px}#screen .identity{gap:5px}#screen th button[data-order]{font-size:12px}}
+
+/* Stock forecast card */
+#prediction>.row,#prediction #scenario{justify-content:center}
+#prediction #scenario{flex-wrap:wrap;margin:14px auto 0}
+#prediction #scenario select{text-align:center}
+#prediction #shortHistory{text-align:center}
+#prediction #runGauge{margin:14px auto 10px;width:100%;max-width:296px}
+#forecastStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 auto;width:100%;max-width:460px}
+#forecastStats .metric:not(#accuracyRow){flex-direction:column;gap:6px;justify-content:flex-end;text-align:center;padding:2px 4px;font-size:12px;line-height:1.35;border-top:0;margin:0}
+#forecastStats .metric:not(:first-child):not(#accuracyRow){border-left:1px solid #ffffff20}
+#forecastStats .metric:not(#accuracyRow) b{font-size:18px;font-weight:600}
+#prediction #accuracyRow{grid-column:1/-1;display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 8px;align-items:baseline;margin:18px 0 0;border-top:1px solid #ffffff20;padding:14px 0 18px;text-align:center}
+#accuracyCount{grid-column:1/-1;margin:0;line-height:1.45}
+#prediction #accuracyValue{font-size:19px}
+#forecastBacktest{align-self:center;max-width:460px}
+@media(max-width:440px){#prediction #scenario{gap:6px}#prediction #scenario select{padding-left:6px;padding-right:24px}#forecastStats .metric:not(#accuracyRow){font-size:11px}}

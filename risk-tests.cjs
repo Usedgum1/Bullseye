@@ -26,7 +26,7 @@ function fit(rows){
   }
   for(let j=0;j<b.length;j++)b[j]-=.35*(g[j]/train.length+(j?.02*b[j]:0))
  }
- return x=>predict(normalize(x))
+ return Object.assign(x=>predict(normalize(x)),{params:{center,scale,b}})
 }
 const weights=[0,.25,.5,1,2]
 function rank(rows,w){

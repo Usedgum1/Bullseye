@@ -10,14 +10,38 @@ function tableStamp(k){
  if(common&&feeds[k]&&!feeds[k].partial&&!failed.has(k)&&!custom.has(k))return ''
  return '<small class="stamp">'+rowStamp(k)+'</small>'
 }
+const liveQuotes={}
+function livePrice(k){return liveQuotes[k]?.price||models[k]?.p.at(-1)}
+function livePrev(k){
+ const rows=stocks[k][1],p=models[k].p,live=liveQuotes[k]
+ if(!live||p.length<2)return p.at(-2)
+ return rows.at(-1)[0]===nyDate(live.time)?p.at(-2):p.at(-1)
+}
+function liveChange(k,full=false){
+ const price=livePrice(k),prev=livePrev(k)
+ if(!(price>0&&prev>0))return models[k]?change(models[k].p,full):''
+ const d=price-prev,sign=d>=0?'+':'−'
+ return '<span class="'+(d>0?'gain':d<0?'loss':'flat')+'">'+(full?sign+money(Math.abs(d),k)+' (':'')+sign+Math.abs(d/prev*100).toFixed(2)+'%'+(full?')':'')+'</span>'
+}
+function quoteAge(time){
+ const sec=Math.max(0,Math.round((Date.now()-time)/1000))
+ if(sec<60)return sec+'s ago'
+ if(sec<3600)return Math.round(sec/60)+'m ago'
+ return new Date(time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+}
 function statusLabel(k){
- const f=feeds[k]
+ const f=feeds[k],live=liveQuotes[k]
  if(custom.has(k))return rowStamp(k)
- const info=f?(f.partial?'Provisional · ':'')+new Date(f.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'<br>'+f.exchange+' · May be delayed':rowStamp(k)
+ if(live){
+  const tag=live.live?(live.session==='pre'?'Live pre-market':live.session==='post'?'Live after hours':'Live'):live.session==='pre'?'Pre-market':live.session==='post'?'After hours':'Last trade'
+  const when=new Date(live.time).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'})
+  return '<span>'+tag+' · '+quoteAge(live.time)+'<br>'+when+' · '+live.source+(failed.has(k)?'<br>History refresh failed · Saved prices':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
+ }
+ const info=f?(f.partial?'Provisional · ':'')+new Date(f.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'<br>'+(f.exchange||'Market data'):rowStamp(k)
  return '<span>'+info+(failed.has(k)?'<br>Refresh failed · Saved prices':!f?' · Checking…':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
 }
 async function api(path){
- const response=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(14000)})
+ const response=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(path.startsWith('minutes')?28000:14000)})
  const data=await response.json()
  if(!response.ok)throw Error(data.error||'Market data is unavailable.')
  return data
@@ -58,14 +82,46 @@ async function choose(k){
  if(!models[k])return notice(k+' · '+result)
  notice();display(k)
 }
+async function applyQuote(q){
+ if(!q||q.key&&custom.has(q.key)||!(q.price>0)||!q.time)return false
+ const k=q.key,prev=liveQuotes[k]
+ liveQuotes[k]=q
+ const f=feeds[k]
+ if(f&&q.session==='regular'&&stocks[k]&&nyDate(q.time)===stocks[k][1].at(-1)[0]){
+  const rows=stocks[k][1]
+  if(rows.at(-1)[1]!==q.price||f.asOf!==q.time){
+   rows.at(-1)[1]=q.price
+   Object.assign(f,{asOf:q.time,checked:Date.now(),partial:true})
+   recompute(k)
+  }
+ }
+ return !prev||prev.price!==q.price||prev.time!==q.time
+}
+async function refreshQuote(k){
+ if(custom.has(k)||document.hidden)return false
+ try{
+  return await applyQuote(await api('quote?q='+encodeURIComponent(k)))
+ }catch{return false}
+}
+async function refreshQuotes(keys){
+ const list=[...new Set(keys.filter(k=>!custom.has(k)&&models[k]))].slice(0,20)
+ if(!list.length||document.hidden)return
+ try{
+  const data=await api('quotes?q='+encodeURIComponent(list.join(',')))
+  let changed=false
+  for(const item of data.items||[])if(await applyQuote(item))changed=true
+  if(changed){drawWatch();screenRows();if(liveQuotes[symbol])render()}
+ }catch{}
+}
 async function refreshCurrent(){
- if(range==='1D')loadSession(symbol)
+ if(range==='Live'&&liveQuotes[symbol])pushLiveTick('plot',liveQuotes[symbol].price,liveQuotes[symbol].time)
  const k=symbol
  if(custom.has(k))return
  const old=feeds[k]
  await update(k)
+ await refreshQuote(k)
  if(k!==symbol||custom.has(k))return
- if(!old||old.asOf!==feeds[k]?.asOf||old.partial!==feeds[k]?.partial||old.rows.at(-1)[1]!==feeds[k]?.rows.at(-1)[1])render()
+ if(!old||old.asOf!==feeds[k]?.asOf||old.partial!==feeds[k]?.partial||old.rows.at(-1)[1]!==feeds[k]?.rows.at(-1)[1]||liveQuotes[k])render()
 
  const label=document.querySelector('.date span')
  if(label)label.parentElement.innerHTML=statusLabel(k)
@@ -198,6 +254,8 @@ calculate()
 new ResizeObserver(chart).observe($('plot'))
 refreshCurrent().then(scan)
 setInterval(()=>{if(!document.hidden)refreshCurrent()},60000)
+setInterval(()=>{if(!document.hidden&&!$('livePage').hidden){refreshQuote(symbol).then(changed=>{if(changed){render();screenRows();if(range==='Live'&&liveQuotes[symbol])pushLiveTick('plot',liveQuotes[symbol].price,liveQuotes[symbol].time)}})}},3000)
+setInterval(()=>{if(!document.hidden&&!$('livePage').hidden)refreshQuotes([...favorites,symbol])},15000)
 setInterval(scan,300000)
 setInterval(refreshSaved,300000)
 if(typeof window!=='undefined')refreshSaved()

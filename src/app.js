@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), money=(x,k=symbol)=>unit(k)+x.toFixed(x>0&&x<1?4:2), pct=x=>Math.round(x*100)+'%', mean=a=>a.reduce((s,x)=>s+x,0)/a.length
 const feeds={},failed=new Set(),waiting=new Set(),unit=k=>!feeds[k]||feeds[k].currency==='USD'?'$':feeds[k].currency+' '
-let symbol='AAPL',days=10,target=5,range='6M',descending=true,hidden=new Set(),models={},custom=new Set()
+let symbol='AAPL',days=10,target=5,range='Live',descending=true,hidden=new Set(),models={},custom=new Set()
 const colors=['#9784ff','#ffc372','#40d8d1'],labels=['Close','20D SMA','50D SMA']
 let favorites=['AAPL','NVDA','MSFT','TSLA','AMZN']
 try{const saved=JSON.parse(localStorage.getItem('watchlist'));if(Array.isArray(saved))favorites=saved.filter(k=>typeof k==='string'&&/^[A-Z0-9][A-Z0-9.-]{0,24}$/.test(k))}catch{}
@@ -11,7 +11,7 @@ function drawWatch(){
  btn.title=on?'Remove from watchlist':'Add to watchlist'
  btn.setAttribute('aria-label',btn.title)
  btn.setAttribute('aria-pressed',on)
- $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+(models[k]?change(models[k].p):'<small>Load</small>')+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
+ $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+(models[k]?liveChange(k):'<small>Load</small>')+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
  $('watch').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.stock)}
  const active=$('watch').querySelector('[aria-pressed=true]')
  if(active)$('watch').scrollLeft=Math.max(0,active.offsetLeft-$('watch').clientWidth+active.offsetWidth+10)
@@ -66,6 +66,7 @@ function recompute(k){
  const same=old&&old.last===last&&old.horizon===days&&old.gain===target&&m.p.every((p,i)=>i>last||p===old.p[i])
  models[k]={...m,...(m.p.length>=250?estimate(m,m.p.length-1):{prob:-1}),rsi:wilderRSI(m.p).at(-1),
   last,horizon:days,gain:target,accuracy:same?old.accuracy:undefined}
+ models[k].downside=downsideProbability(models[k])
 }
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
@@ -114,7 +115,7 @@ $('scenario').onchange=e=>{
 }
 function render(){
  let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
- $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
+ $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(livePrice(symbol))+liveChange(symbol,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
  drawWatch()
  updateGauge(p.length,prob,near,sim,base)
  refreshAccuracy()
@@ -143,13 +144,13 @@ function screenRows(){
  $('pageLinks').innerHTML=pages>1?links+link(page+1,'Next'):''
  $('list').innerHTML=rows.map((k,index)=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+tableStamp(k)+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td></tr>'
- }).join('')||'<tr><td colspan="8" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(livePrice(k),k)+tableStamp(k)+'</td><td>'+liveChange(k)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+downsideCell(models[k])+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td><td>'+advantageCell(models[k])+'</td></tr>'
+ }).join('')||'<tr><td colspan="10" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
 }
 function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
 for(const b of headers)b.onclick=()=>{
  const key=b.dataset.order
- descending=key===screenSort?!descending:key!=='stock'
+ descending=key===screenSort?!descending:!['stock','downside'].includes(key)
  screenSort=key;pageNumber=1;screenRows()
 }
 $('tableSearch').oninput=()=>{pageNumber=1;screenRows()}
@@ -157,12 +158,12 @@ $('pageLinks').onclick=e=>{
  const n=Number(e.target.dataset.page)
  if(n&&n!==pageNumber){pageNumber=n;screenRows();$('screen').scrollIntoView({block:'start'})}
 }
-$('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, accuracy, RSI, change (1D), trend (first to last chart close) or base (historical rate). Percentages use unrounded values.</p>')
+$('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, downside, advantage (percentage points), wins, accuracy, RSI, change (1D), trend (first to last chart close) or base (historical rate). Wins and accuracy use the same win rate. Percentages use unrounded values.</p>')
 const dayCharts=new Map()
 function loadSession(k){
  if(custom.has(k))return
  const state=dayCharts.get(k)||{}
- if(state.loading||Date.now()-(state.checked||0)<45000)return
+ if(state.loading||Date.now()-(state.checked||0)<10000)return
  state.loading=true
  dayCharts.set(k,state)
  api('intraday?q='+encodeURIComponent(k)).then(data=>{
@@ -175,9 +176,22 @@ function loadSession(k){
 }
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38
- const panel=$('rsiPanel');panel.replaceChildren();panel.onpointermove=panel.onpointerleave=null
- $('period').innerHTML=['1D','1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
- const intraday=range==='1D'
+ const panel=$('rsiPanel');panel.onpointermove=panel.onpointerleave=null
+ if(range!=='Live')panel.replaceChildren()
+ $('period').innerHTML=['Live','1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
+ if(range==='Live'){
+  hidden.clear()
+  $('legend').innerHTML='<small>One-minute live chart · hover for a print</small>'
+  if(!liveViews.plot||liveViews.plot.key!==symbol)panel.replaceChildren()
+  if(custom.has(symbol)){stopLiveChart('plot');$('plot').textContent='Live chart needs market prices. This CSV contains daily closes.';return}
+  loadLiveChart('plot',symbol).then(()=>{
+   if(range==='Live'&&liveQuotes[symbol])pushLiveTick('plot',liveQuotes[symbol].price,liveQuotes[symbol].time)
+   if(range==='Live'&&liveViews.plot)drawLiveRsi(liveViews.plot)
+  })
+  return
+ }
+ stopLiveChart('plot')
+ const intraday=false
  function empty(message){
   el.textContent=message;el.onpointermove=el.onpointerleave=null
   $('legend').replaceChildren()
@@ -241,7 +255,8 @@ function* forecastWindows(model,last,horizon,gain){
 function summarizeAccuracy(tests){
  const correct=tests.filter(t=>(t.prob>=.5)===Boolean(t.hit)).length
  const calls=tests.filter(t=>t.prob>=.5)
- return {correct,total:tests.length,rate:tests.length?correct/tests.length:null,calls:calls.length,hits:calls.filter(t=>t.hit).length}
+ const positives=tests.reduce((sum,t)=>sum+t.hit,0),majority=Math.max(positives,tests.length-positives)
+ return {majority,advantage:tests.length?(correct-majority)/tests.length:null,correct,total:tests.length,rate:tests.length?correct/tests.length:null,calls:calls.length,hits:calls.filter(t=>t.hit).length}
 }
 const accuracyCache=new Map()
 let currentReplay
@@ -258,7 +273,7 @@ function refreshAccuracy(){
   return
  }
  $('accuracyValue').textContent='…'
- $('accuracyCount').textContent='Backtesting…'
+ $('accuracyCount').textContent='Counting wins…'
  setTimeout(()=>advanceReplay(job),0)
 }
 function advanceReplay(job,immediate=false){
@@ -279,8 +294,8 @@ function advanceReplay(job,immediate=false){
 }
 function paintAccuracy(job){
  const {correct,total,rate,calls}=summarizeAccuracy(job.tests)
- $('accuracyValue').textContent=rate===null?'—':pct(rate)
- $('accuracyCount').textContent=total?'Backtest · '+correct+'/'+total+' correct'+(calls===0?' · Only predicted misses':calls===total?' · Only predicted hits':''):'No completed windows'
+ $('accuracyValue').textContent=rate===null?'—':correct+'/'+total
+ $('accuracyCount').textContent=total?pct(rate)+' win rate'+(calls===0?' · Only predicted misses':calls===total?' · Only predicted hits':''):'No completed windows'
 }
 function backtest(){
  if(models[symbol].p.length<250)return show('Backtest','<p>At least 250 daily prices are required.</p>')
@@ -288,15 +303,15 @@ function backtest(){
  advanceReplay(currentReplay,true)
  const {rows,last,tests}=currentReplay
  if(!tests.length)return show('Backtest','<p>No completed forecast windows.</p>')
- const {correct,total,rate,calls,hits}=summarizeAccuracy(tests)
+ const {correct,total,rate,calls,hits,majority,advantage}=summarizeAccuracy(tests)
  let score=k=>mean(tests.map(t=>(t[k]-t.hit)**2))
- show(symbol+' backtest','<p>+'+target+'% within '+days+' trading days · '+tests.length+' non-overlapping forecasts from '+date(rows[tests.at(-1).i][0])+' through '+date(rows[last][0])+'.</p><p>At 50% or higher the model predicts a target hit. Below 50% it predicts a miss. Both count toward accuracy.</p>'+[['Prediction accuracy',pct(rate)+' · '+correct+'/'+total],['Correct hit calls',calls?hits+' of '+calls:'No calls'],['Correct miss calls',calls<total?(correct-hits)+' of '+(total-calls):'No calls'],['Runs observed',tests.reduce((a,t)=>a+t.hit,0)+' of '+tests.length],['Average estimate',pct(mean(tests.map(t=>t.prob)))],['Observed rate',pct(mean(tests.map(t=>t.hit)))],['Model Brier score',score('prob').toFixed(4)],['Historical rate Brier score',score('base').toFixed(4)]].map(([k,v])=>'<div class="metric">'+k+'<b>'+v+'</b></div>').join('')+'<p>Lower scores mean smaller probability errors. '+(score('prob')<score('base')?'The model had lower error.':'The model did not beat the historical rate.')+' Results cover up to two years and may change with the period or settings.</p><button class="link" onclick="settings()">Change run settings</button>')
+ show(symbol+' backtest','<p>+'+target+'% within '+days+' trading days · '+tests.length+' non-overlapping forecasts from '+date(rows[tests.at(-1).i][0])+' through '+date(rows[last][0])+'.</p><p>At 50% or higher the model predicts a target hit. Below 50% it predicts a miss. A correct hit call or a correct miss call counts as a win.</p>'+[['Wins',correct+'/'+total+' · '+pct(rate)],['Hit-call wins',calls?hits+' of '+calls:'No hit calls'],['Miss-call wins',calls<total?(correct-hits)+' of '+(total-calls):'No miss calls'],['Most common outcome',pct(majority/total)+' · '+majority+'/'+total],['Model advantage',advantageText(advantage)],['Runs observed',tests.reduce((a,t)=>a+t.hit,0)+' of '+tests.length],['Average estimate',pct(mean(tests.map(t=>t.prob)))],['Observed rate',pct(mean(tests.map(t=>t.hit)))],['Model Brier score',score('prob').toFixed(4)],['Historical rate Brier score',score('base').toFixed(4)]].map(([k,v])=>'<div class="metric">'+k+'<b>'+v+'</b></div>').join('')+'<p>Lower scores mean smaller probability errors. '+(score('prob')<score('base')?'The model had lower error.':'The model did not beat the historical rate.')+' Results cover up to two years and may change with the period or settings.</p><button class="link" onclick="settings()">Change run settings</button>')
 }
 function settings(){
  show('Run settings','<p>A run occurs when a daily close reaches the target gain from the starting close within the selected window.</p>'+[['Target gain','gain',[2,3,5,7,10,15,20],target,'%'],['Forecast window','days',[5,10,15,20,30],days,' trading days']].map(([label,id,opts,val,u])=>'<label>'+label+'<select id="'+id+'">'+opts.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+u+'</option>').join('')+'</select></label>').join('')+'<button id="apply" class="link">Apply to all stocks</button>')
  $('apply').onclick=()=>{days=+$('days').value;target=+$('gain').value;$('modal').close();calculate()}
 }
-$('help').onclick=()=>show('Methodology','<p>Quotes refresh every minute while visible. The screener refreshes every five minutes. CSV imports stay local.</p><p>Run probability colors use the displayed percentage. Green is 60% or higher, orange is 40% to under 60%, and red is below 40%. These describe the forecast only. Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Prediction accuracy counts correct hit and miss calls using a 50% cutoff on unrounded probabilities. Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p><b>Stock screener</b> checks up to 100 US equities each from Yahoo Finance’s most active, gainers and decliners lists. It removes duplicates and excludes stale quotes, imported files and stocks with fewer than 250 daily prices. This is a sample of market movers. High volatility can raise both the run probability and downside risk. The optional filter compares the displayed percentages. Listings that miss the latest session, fail to load or lack enough history are skipped.</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
+$('help').onclick=()=>show('Methodology','<p>The selected stock’s last trade refreshes every few seconds while visible. History still refreshes every minute. The screener refreshes every five minutes. CSV imports stay local.</p><p>The Live chart draws one-minute prices and eases each new trade into the line. Forecasts still use daily closes. During the regular session the latest trade updates that day’s provisional close. After hours, the live last trade is shown beside the completed close.</p><p>Crypto starts with Bitcoin. Those forecasts use UTC daily closes, including weekends, so the window is counted in calendar days. The stock downside model is not used for Bitcoin. Bitcoin Time Machine replays a past date with later prices hidden until you reveal the outcome.</p><p>Crypto uses one timeframe control. 5 min and 15 min estimate whether the current clock-aligned window finishes at or above its open. 15-minute windows start on quarter hours, matching Robinhood’s 15-minute Bitcoin markets. Day windows keep the +% run forecast on UTC daily closes. Minute estimates use one-minute prices and update as the window progresses. Backtested wins are forecasts made at the window open. Prediction markets may settle on a different price feed, so this is a research estimate, not a trade signal.</p><p>Run probability colors use the displayed percentage. Green is 60% or higher, orange is 40% to under 60%, and red is below 40%. These describe the forecast only. Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p><b>Wins</b> count correct hit calls and correct miss calls. A forecast of 50% or more predicts a hit. Below 50% it predicts a miss. If Apple is called a miss and Apple does not reach the target, that is a win. Backtests recalculate each forecast using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p><b>Downside probability</b> estimates a close 3% below entry before the selected gain within the forecast window. It uses 2023–24 S&amp;P 500 mover data and a separate logistic fit for each target and window. Other stocks may behave differently. Run probability includes recoveries after a drop, so the percentages can overlap.</p><p><b>Model advantage</b> subtracts the accuracy of always predicting the more common outcome in these same windows. This hindsight comparison is in percentage points (pp), not return.</p><p><b>Stock screener</b> checks up to 100 US equities each from Yahoo Finance’s most active, gainers and decliners lists. It removes duplicates and excludes stale quotes, imported files and stocks with fewer than 250 daily prices. This is a sample of market movers. High volatility can raise both the run probability and downside risk. The optional filter compares the displayed percentages. Listings that miss the latest session, fail to load or lack enough history are skipped.</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
 $('upload').onclick=()=>{
  show('Import daily prices','<p>Choose a CSV with Date (YYYY-MM-DD) and Close columns. Include at least 250 unique trading days of split-adjusted USD prices. Only the latest 1,260 rows are used. Files stay in this tab until reload.</p><form id="import"><label>Ticker<input required id="ticker" maxlength="10" pattern="[A-Za-z][A-Za-z0-9.\\-]{0,9}"></label><input required type="file" accept=".csv" id="csv"><p id="error" role="alert"></p><button class="link">Analyze prices</button></form>')
  $('import').onsubmit=async e=>{

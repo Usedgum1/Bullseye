@@ -1,12 +1,61 @@
 #preferences{max-width:780px;padding-top:36px}
 #preferences article{margin-top:24px}
 #preferences p{font-size:14px;margin:8px 0 20px;color:#aaa}
-.themeOptions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#preferences .link{margin-top:0}
+.themeOptions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
 .themeOptions button{flex-wrap:wrap;padding:12px;border:1px solid #474747;border-radius:14px;text-align:left;color:white}
 .themeOptions button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .themeOptions button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:var(--accent)}
 .sample{width:100%;height:110px;border-radius:8px;background:linear-gradient(#9784ff 0 0) 12% 24%/36% 10% no-repeat,linear-gradient(145deg,transparent 47%,#947bff 48% 50%,transparent 51%) center bottom/86% 60% no-repeat,linear-gradient(#10101c,#292047)}
 [data-choice=black] .sample{filter:grayscale(1) contrast(1.6)}
+[data-choice=logo] .sample{background:linear-gradient(#39ff14 0 0) 12% 24%/36% 10% no-repeat,linear-gradient(145deg,transparent 47%,#ff2a2a 48% 50%,transparent 51%) 28% 70%/40% 50% no-repeat,linear-gradient(145deg,transparent 47%,#39ff14 48% 50%,transparent 51%) 72% 70%/40% 50% no-repeat,linear-gradient(#000,#111)}
+html[data-theme=logo]{--accent:#39ff14;background:#000}
+[data-theme=logo] body,[data-theme=logo] header{background:#000;color:#fff}
+[data-theme=logo] article,[data-theme=logo] dialog{background:#0c0c0c;border-color:#242424}
+[data-theme=logo] .search,[data-theme=logo] #upload,[data-theme=logo] select,[data-theme=logo] #tableSearch{background:#0c0c0c;border-color:#2a2a2a;color:#fff}
+[data-theme=logo] nav>button.active{color:#39ff14;border-color:#39ff14!important}
+[data-theme=logo] #watch button[aria-pressed=true]{background:#10240c;border-color:#39ff14;color:#fff}
+[data-theme=logo] #period .active,[data-theme=logo] #cryptoPeriod .active{background:#39ff14;color:#041204}
+[data-theme=logo] #screen th{background:#0c0c0c;color:#c8c8c8}
+[data-theme=logo] #screen td:first-child,[data-theme=logo] #screen th:first-child{background:#0c0c0c}
+[data-theme=logo] .gain{color:#39ff14!important}
+[data-theme=logo] .loss{color:#ff2a2a!important}
+[data-theme=logo] .price .gain{background:#06240a}
+[data-theme=logo] .price .loss{background:#2a0707}
+[data-theme=logo] .runHigh{--runColor:#39ff14}
+[data-theme=logo] .runMid{--runColor:#ffffff}
+[data-theme=logo] .runLow{--runColor:#ff2a2a}
+[data-theme=logo] #plot svg,[data-theme=logo] #cryptoPlot svg{fill:#c8c8c8}
+[data-theme=logo] #plot stop,[data-theme=logo] #cryptoPlot stop{stop-color:#ffffff}
+[data-theme=logo] #plot path[stroke="#303440"],[data-theme=logo] #cryptoPlot path[stroke="#303440"]{stroke:#2a2a2a}
+[data-theme=logo] #plot path[stroke="#9784ff"],[data-theme=logo] #cryptoPlot path[stroke="#9784ff"]{stroke:#ffffff}
+[data-theme=logo] #plot path[stroke="#ffc372"],[data-theme=logo] #cryptoPlot path[stroke="#ffc372"]{stroke:#39ff14}
+[data-theme=logo] #plot path[stroke="#40d8d1"],[data-theme=logo] #cryptoPlot path[stroke="#40d8d1"]{stroke:#ff2a2a}
+[data-theme=logo] #legend button:first-child i,[data-theme=logo] #cryptoLegend button:first-child i{background:#ffffff!important}
+[data-theme=logo] #legend button:nth-child(2) i,[data-theme=logo] #cryptoLegend button:nth-child(2) i{background:#39ff14!important}
+[data-theme=logo] #legend button:nth-child(3) i,[data-theme=logo] #cryptoLegend button:nth-child(3) i{background:#ff2a2a!important}
+[data-theme=logo] #plot circle[fill="#9784ff"],[data-theme=logo] #cryptoPlot circle[fill="#9784ff"]{fill:#ffffff}
+[data-theme=logo] #rsiPanel svg rect,[data-theme=logo] #cryptoRsi svg rect{fill:#ffffff10}
+[data-theme=logo] #rsiPanel svg path[stroke="#626079"],[data-theme=logo] #cryptoRsi svg path[stroke="#626079"]{stroke:#3a3a3a}
+[data-theme=logo] #plot #cursor,[data-theme=logo] #cryptoCursor{stroke:#888}
+[data-theme=logo] #plot .rise,[data-theme=logo] #cryptoPlot .rise{fill:#39ff14}
+[data-theme=logo] #plot .fall,[data-theme=logo] #cryptoPlot .fall{fill:#ff2a2a}
+[data-theme=logo] #plot .flat,[data-theme=logo] #cryptoPlot .flat{fill:#fff}
+[data-theme=logo] #list path[stroke="#36deb2"]{stroke:#39ff14}
+[data-theme=logo] #list path[stroke="#ff718b"]{stroke:#ff2a2a}
+[data-theme=logo] #rsiPanel svg path[stroke="#bb9aff"],[data-theme=logo] #cryptoRsi svg path[stroke="#bb9aff"]{stroke:#ffffff}
+[data-theme=logo] #rsiPanel svg circle,[data-theme=logo] #cryptoRsi svg circle{fill:#ffffff}
+[data-theme=logo] #rsiPanel b,[data-theme=logo] #cryptoRsi b{color:#fff}
+[data-theme=logo] .livePlot{background:radial-gradient(100% 80% at 86% -12%,#141414 0%,#070707 52%,#000 100%);box-shadow:inset 0 1px 0 #ffffff12,inset 0 0 90px #0008}
+[data-theme=logo] .liveBadge{border-color:#2f2f2f;color:#fff;background:#0a0a0acc}
+[data-theme=logo] .liveTip{border-color:#3a3a3a;background:#101010ee}
+[data-theme=logo] .liveTip span{color:#c8c8c8}
+[data-theme=logo] .gauge path:first-of-type{stroke:#2a2a2a}
+[data-theme=logo] .gauge g{fill:#c8c8c8}
+[data-theme=logo] :is(.link,#scanNow:not(:disabled)){background:#39ff14;color:#041204}
+[data-theme=logo] :is(.link,#scanNow:not(:disabled)):hover{background:#6dff4d;color:#041204}
+[data-theme=logo] .bitcoinLogo{background:#f7931a;color:#fff}
+@media(max-width:740px){.themeOptions{grid-template-columns:1fr}}
 html[data-theme=black]{--accent:white;background:black}
 [data-theme=black] body,[data-theme=black] header{background:black;color:white}
 [data-theme=black] article{background:#101010;border-color:#282828}
@@ -28,6 +77,11 @@ html[data-theme=black]{--accent:white;background:black}
 [data-theme=black] #list path[stroke="#36deb2"]{stroke:#36e28d}
 [data-theme=black] #list path[stroke="#ff718b"]{stroke:#ff6068}
 [data-theme=black] #legend button:first-child i{background:white!important}
+[data-theme=black] .livePlot{background:radial-gradient(100% 80% at 86% -12%,#1c1c1c 0%,#070707 52%,#000 100%);box-shadow:inset 0 1px 0 #ffffff12,inset 0 0 90px #0008}
+[data-theme=black] .liveBadge{border-color:#3a3a3a;color:#eee;background:#0d0d0dcc}
+[data-theme=black] .liveTip{border-color:#4a4a4a;background:#121212ee}
+[data-theme=black] .liveTip span{color:#bdbdbd}
+[data-theme=black] #rsiPanel b,[data-theme=black] #cryptoRsi b{color:#eee}
 @media(min-width:1000px) and (max-width:1360px){nav{flex-wrap:wrap;height:auto;padding:12px 0;gap:12px}nav>button:not(#upload){height:auto;padding-bottom:5px}#upload{margin-left:0}}
 .runHigh{--runColor:#40df9b}
 .runMid{--runColor:#ffad4a}

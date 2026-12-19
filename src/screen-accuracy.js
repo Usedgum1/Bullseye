@@ -1,19 +1,33 @@
 let accuracyUniverse=[],accuracyQueue=[],accuracyTimer
 const replaySlots=Array.from({length:Math.min(3,Math.max(1,(navigator.hardwareConcurrency||3)-1))},()=>({}))
 let useWorkers=typeof Worker==='function'
+function downsideCell(m){
+ if(!Number.isFinite(m.downside))return '—'
+ return '<span title="−3% before +'+m.gain+'% within '+m.horizon+' trading days">'+pct(m.downside)+'</span>'
+}
+function advantageText(a){
+ return (a>0?'+':'')+Number((100*a).toFixed(1))+' pp'
+}
+function advantageCell(m){
+ if(m.prob<0)return '—'
+ if(!m.accuracy)return '…'
+ const {majority,total,advantage}=m.accuracy
+ if(!Number.isFinite(advantage))return '—'
+ return '<span class="'+(advantage>0?'gain':advantage<0?'loss':'')+'" title="Most common outcome · '+majority+'/'+total+' ('+pct(majority/total)+')">'+advantageText(advantage)+'</span>'
+}
 function accuracyCell(m){
  if(m.prob<0)return '—'
  const a=m.accuracy
  if(!a)return '<span title="Backtesting…" aria-label="Backtesting">…</span>'
  if(!a.total)return '—'
  const note=a.calls===0?'Only predicted misses':a.calls===a.total?'Only predicted hits':'Hit and miss calls'
- return '<span title="'+note+' · Backtested at a 50% cutoff"><b>'+pct(a.rate)+'</b><small class="accuracySample">'+a.correct+'/'+a.total+(a.calls===0?' · Miss only':a.calls===a.total?' · Hit only':'')+'</small></span>'
+ return '<span title="'+note+' · A win is a correct hit call or a correct miss call"><b>'+a.correct+'/'+a.total+'</b><small class="accuracySample">'+pct(a.rate)+(a.calls===0?' · Miss only':a.calls===a.total?' · Hit only':'')+'</small></span>'
 }
 function queueAccuracy(keys,visible){
  // Include unscored stocks even when a numeric accuracy filter currently hides them.
- const pool=/\baccuracy\s*[<>=]/i.test($('tableSearch').value)?accuracyUniverse:keys
+ const pool=/\b(?:accuracy|wins|advantage)\s*[<>=]/i.test($('tableSearch').value)?accuracyUniverse:keys
  const pending=pool.filter(k=>models[k].prob>=0&&!models[k].accuracy)
- $('accuracyProgress').textContent=pending.length?'Backtesting · '+pending.length+' left':''
+ $('accuracyProgress').textContent=pending.length?'Counting wins · '+pending.length+' left':''
  const busy=new Set(replaySlots.map(slot=>slot.job))
  accuracyQueue=[...new Set([...visible,...pending])].map(k=>models[k]).filter(m=>m.prob>=0&&!m.accuracy&&!busy.has(m))
  replaySlots.forEach(runNextAccuracy)
