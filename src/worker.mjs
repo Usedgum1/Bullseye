@@ -28,6 +28,23 @@ async function lookup(q){
  const data=await yahoo('/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=12&newsCount=0',120000)
  return data.quotes.filter(v=>['EQUITY','ETF'].includes(v.quoteType)&&ticker.test(v.symbol)).map(v=>({key:v.symbol,name:clean(v.longname||v.shortname),exchange:clean(v.exchDisp||v.exchange)}))
 }
+async function intraday(k){
+ const data=await yahoo('/v8/finance/chart/'+k+'?range=5d&interval=5m',25000)
+ const r=data.chart?.result?.[0],m=r?.meta
+ if(!m?.exchangeTimezoneName||!m.regularMarketTime)throw Error('missing')
+ const zone=m.exchangeTimezoneName,fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:zone})
+ const day=t=>fmt.format(new Date(t*1000)),session=day(m.regularMarketTime)
+ const rows=[]
+ for(const [i,t] of (r.timestamp||[]).entries()){
+  const v=r.indicators.quote[0].close[i]
+  if(v>0&&t<=m.regularMarketTime)rows.push([t*1000,Number(v.toPrecision(8))])
+ }
+ const start=rows.findIndex(row=>day(row[0]/1000)===session)
+ if(start<0)throw Error('missing')
+ // Previous bars warm up RSI and moving averages, but stay outside the chart.
+ const offset=Math.max(0,start-150)
+ return {key:k,zone,session,start:start-offset,rows:rows.slice(offset)}
+}
 async function prices(k,short){
  const data=await yahoo('/v8/finance/chart/'+k+'?range='+(short?'5d':'5y')+'&interval=1d',25000)
  const r=data.chart.result?.[0],m=r?.meta
@@ -76,6 +93,7 @@ export default {async fetch(req){
  const q=(searchParams.get('q')||'').trim()
  if(pathname==='/api/market')return json(await discovery())
  if(pathname==='/api/search'&&q&&q.length<=80)return json(await lookup(q))
+ if(pathname==='/api/intraday'&&ticker.test(q))return json(await intraday(q))
  if(pathname==='/api/prices'&&ticker.test(q))return json(await prices(q,searchParams.get('recent')==='1'))
  return json({error:'Unknown ticker or request.'},404)
  }catch(e){

@@ -158,15 +158,51 @@ $('pageLinks').onclick=e=>{
  if(n&&n!==pageNumber){pageNumber=n;screenRows();$('screen').scrollIntoView({block:'start'})}
 }
 $('filterHelp').onclick=()=>show('Search the screener','<p>Type part of a company name or ticker. For exact tickers, try <b>$AAPL, $MSFT</b>. Commas separate alternatives.</p><p>Combine conditions with spaces, like <b>price &lt; 100 prob &gt;= 60%</b>.</p><p>Use price, prob, accuracy, RSI, change (1D), trend (first to last chart close) or base (historical rate). Percentages use unrounded values.</p>')
+const dayCharts=new Map()
+function loadSession(k){
+ if(custom.has(k))return
+ const state=dayCharts.get(k)||{}
+ if(state.loading||Date.now()-(state.checked||0)<45000)return
+ state.loading=true
+ dayCharts.set(k,state)
+ api('intraday?q='+encodeURIComponent(k)).then(data=>{
+  if(data.key!==k||!data.rows?.length)throw Error()
+  state.data=data;state.failed=false
+ }).catch(()=>{state.failed=true}).finally(()=>{
+  state.checked=Date.now();state.loading=false
+  if(range==='1D'&&symbol===k)chart()
+ })
+}
 function chart(){
- let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
+ let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38
  const panel=$('rsiPanel');panel.replaceChildren();panel.onpointermove=panel.onpointerleave=null
- if(n<2){el.textContent='Waiting for another trading session.';el.onpointermove=el.onpointerleave=null;return}
+ $('period').innerHTML=['1D','1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
+ const intraday=range==='1D'
+ function empty(message){
+  el.textContent=message;el.onpointermove=el.onpointerleave=null
+  $('legend').replaceChildren()
+ }
+ let p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range])
+ let rows=stocks[symbol][1].slice(-n),clockTime,caption=''
+ const names=intraday?['Price','SMA 20','SMA 50']:labels
+ if(intraday){
+  if(custom.has(symbol))return empty('1D requires intraday prices. This CSV contains daily closes.')
+  loadSession(symbol)
+  const state=dayCharts.get(symbol),data=state.data
+  if(!data)return empty(state.failed?'Intraday prices unavailable.':'Loading intraday prices…')
+  rows=data.rows.slice(data.start)
+  p=data.rows.map(r=>r[1]);n=rows.length
+  const fmt=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:data.zone})
+  clockTime=t=>fmt.format(new Date(t))
+  caption='<small>'+date(data.session,{month:'short',day:'numeric'})+' · 5m · '+data.zone.split('/').at(-1).replaceAll('_',' ')+(state.failed?' · Cached':'')+'</small>'
+ }
+ if(n<2)return empty(intraday?'Waiting for the next five-minute price.':'Waiting for another trading session.')
+ const a=p.slice(-n)
  let series=[a,...[20,50].map(len=>a.map((_,j)=>{let end=p.length-n+j+1;return end<len?null:mean(p.slice(end-len,end))}))]
  let vals=series.filter((_,i)=>!hidden.has(i)).flat().filter(v=>v!=null),min=Math.min(...vals),max=Math.max(...vals),span=max-min||max*.02,lo=min-span*.07,hi=max+span*.07
- let x=i=>4+i*(w-4)/(n-1),y=v=>6+(hi-v)/(hi-lo)*h
- $('period').innerHTML=['1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
- $('legend').innerHTML=labels.map((l,i)=>'<button '+(i?'':'disabled ')+'style="opacity:'+(hidden.has(i)?.45:1)+'" onclick="toggle('+i+')" aria-pressed="'+!hidden.has(i)+'"><i style="background:'+colors[i]+'"></i>'+l+'</button>').join('')
+ const fraction=i=>intraday?(rows[i][0]-rows[0][0])/(rows.at(-1)[0]-rows[0][0]):i/(n-1)
+ let x=i=>4+fraction(i)*(w-4),y=v=>6+(hi-v)/(hi-lo)*h
+ $('legend').innerHTML=names.map((l,i)=>'<button '+(i?'':'disabled ')+'style="opacity:'+(hidden.has(i)?.45:1)+'" onclick="toggle('+i+')" aria-pressed="'+!hidden.has(i)+'"><i style="background:'+colors[i]+'"></i>'+l+'</button>').join('')+caption
  let s='<svg width="100%" height="100%" font-size="12" fill="#abb2c7"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#8664ff" stop-opacity=".36"/><stop offset="100%" stop-color="#8664ff" stop-opacity=".015"/></linearGradient></defs>'
  for(let i=0;i<=5;i++){
  let v=hi-(hi-lo)*i/5,Y=y(v)
@@ -175,7 +211,7 @@ function chart(){
  let ticks=Math.min(n-1,W<480?3:5)
  for(let i=0;i<=ticks;i++){
  let j=Math.round((n-1)*i/ticks)
- s+='<text x="'+x(j)+'" y="'+(H-4)+'" text-anchor="'+(!i?'start':i===ticks?'end':'middle')+'">'+date(rows[j][0],range==='5Y'?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})+'</text>'
+ s+='<text x="'+x(j)+'" y="'+(H-4)+'" text-anchor="'+(!i?'start':i===ticks?'end':'middle')+'">'+(intraday?clockTime(rows[j][0]):date(rows[j][0],range==='5Y'?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'}))+'</text>'
  }
  series.forEach((b,i)=>{if(hidden.has(i))return
  let d=line(b,x,y)
@@ -185,8 +221,8 @@ function chart(){
  el.innerHTML=s+'<circle class="'+(p.at(-1)>p.at(-2)?'rise':p.at(-1)<p.at(-2)?'fall':'flat')+'" cx="'+w+'" cy="'+y(a.at(-1))+'" r="5" stroke="white" stroke-width="2" fill="#9784ff"/><path id="cursor" stroke="#8696af" stroke-dasharray="4 3"/></svg><div hidden id="tip"></div>'
  const rsi=wilderRSI(p).slice(-n),ry=v=>84-.8*v
  const valueAt=j=>rsi[j]==null?'—':rsi[j].toFixed(1)
- panel.innerHTML='<div title="Wilder RSI · 14 sessions">RSI (14) <b id="rsiValue">'+valueAt(n-1)+'</b></div>'+(p.length<15?'Requires 15 prices':'<svg width="100%" height="88" fill="#abb2c7" font-size="12"><rect x="4" y="28" width="'+Math.max(0,w-4)+'" height="32" fill="#9682ff12"/>'+[70,30].map(v=>'<path stroke="#626079" stroke-dasharray="4 4" d="M4 '+ry(v)+'H'+w+'"/><text x="'+(W-1)+'" y="'+(ry(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+'<path stroke="#bb9aff" fill="none" stroke-width="1.8" d="'+line(rsi,x,ry)+'"/><circle cx="'+w+'" cy="'+ry(rsi.at(-1))+'" r="3" fill="#bb9aff"/><path id="rsiCursor" stroke="#8696af" stroke-dasharray="4 3"/></svg>')
- panel.onpointermove=el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');$('rsiValue').textContent=valueAt(j);$('rsiCursor')?.setAttribute('d','M'+x(j)+' 4v80');t.hidden=false;t.innerHTML=date(rows[j][0])+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+labels[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
+ panel.innerHTML='<div title="Wilder RSI · 14 periods">RSI (14) <b id="rsiValue">'+valueAt(n-1)+'</b></div>'+(p.length<15?'Requires 15 prices':'<svg width="100%" height="88" fill="#abb2c7" font-size="12"><rect x="4" y="28" width="'+Math.max(0,w-4)+'" height="32" fill="#9682ff12"/>'+[70,30].map(v=>'<path stroke="#626079" stroke-dasharray="4 4" d="M4 '+ry(v)+'H'+w+'"/><text x="'+(W-1)+'" y="'+(ry(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+'<path stroke="#bb9aff" fill="none" stroke-width="1.8" d="'+line(rsi,x,ry)+'"/><circle cx="'+w+'" cy="'+ry(rsi.at(-1))+'" r="3" fill="#bb9aff"/><path id="rsiCursor" stroke="#8696af" stroke-dasharray="4 3"/></svg>')
+ panel.onpointermove=el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');if(intraday){const pos=e.clientX-el.getBoundingClientRect().left;j=rows.reduce((best,_,i)=>Math.abs(x(i)-pos)<Math.abs(x(best)-pos)?i:best,0)}$('rsiValue').textContent=valueAt(j);$('rsiCursor')?.setAttribute('d','M'+x(j)+' 4v80');t.hidden=false;t.innerHTML=(intraday?clockTime(rows[j][0]):date(rows[j][0]))+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+names[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
  panel.onpointerleave=el.onpointerleave=()=>{$('rsiValue').textContent=valueAt(n-1);$('rsiCursor')?.removeAttribute('d');$('tip').hidden=true;$('cursor').removeAttribute('d')}
 }
 function toggle(i){if(!i)return;hidden.has(i)?hidden.delete(i):hidden.add(i);chart()}

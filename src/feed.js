@@ -59,6 +59,7 @@ async function choose(k){
  notice();display(k)
 }
 async function refreshCurrent(){
+ if(range==='1D')loadSession(symbol)
  const k=symbol
  if(custom.has(k))return
  const old=feeds[k]
