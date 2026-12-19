@@ -1,8 +1,9 @@
-const $=id=>document.getElementById(id), money=x=>'$'+x.toFixed(2), pct=x=>Math.round(x*100)+'%', mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+const $=id=>document.getElementById(id), money=(x,k=symbol)=>unit(k)+x.toFixed(x>0&&x<1?4:2), pct=x=>Math.round(x*100)+'%', mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+const feeds={},failed=new Set(),waiting=new Set(),unit=k=>!feeds[k]||feeds[k].currency==='USD'?'$':feeds[k].currency+' '
 let symbol='AAPL',days=10,target=5,range='6M',descending=true,hidden=new Set(),models={},custom=new Set()
 const colors=['#9784ff','#ffc372','#40d8d1'],labels=['Close','20D SMA','50D SMA']
 let favorites=['AAPL','NVDA','MSFT','TSLA','AMZN']
-try{const saved=JSON.parse(localStorage.getItem('watchlist'));if(Array.isArray(saved))favorites=saved.filter(k=>Object.hasOwn(stocks,k))}catch{}
+try{const saved=JSON.parse(localStorage.getItem('watchlist'));if(Array.isArray(saved))favorites=saved.filter(k=>typeof k==='string'&&/^[A-Z0-9][A-Z0-9.-]{0,24}$/.test(k))}catch{}
 const star='<svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z"/></svg>'
 function drawWatch(){
  const on=favorites.includes(symbol),btn=$('pin')
@@ -10,7 +11,7 @@ function drawWatch(){
  btn.title=on?'Remove from watchlist':'Add to watchlist'
  btn.setAttribute('aria-label',btn.title)
  btn.setAttribute('aria-pressed',on)
- $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+change(models[k].p)+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
+ $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+(models[k]?change(models[k].p):'<small>Load</small>')+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
  $('watch').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.stock)}
  const active=$('watch').querySelector('[aria-pressed=true]')
  if(active)$('watch').scrollLeft=Math.max(0,active.offsetLeft-$('watch').clientWidth+active.offsetWidth+10)
@@ -52,9 +53,10 @@ function estimate({p,returns,features},i){
  return {base,near,sim,prob:(near+sim)/2}
 }
 function reached(p,i){for(let j=1;j<=days;j++)if(p[i+j]>=p[i]*(1+target/100))return true;return false}
+function recompute(k){const m=prepare(stocks[k][1]);models[k]=m.p.length>=250?{...m,...estimate(m,m.p.length-1)}:{...m,prob:-1}}
 function calculate(){
  for(let [k,[name,rows]] of Object.entries(stocks)){
- let m=prepare(rows);models[k]={...m,...estimate(m,rows.length-1)}
+ recompute(k)
  }
  render();screenRows()
 }
@@ -62,14 +64,15 @@ function logo(k){
  let icons={AAPL:'<path fill="#111" d="M22 2q0 7-7 8 0-6 7-8M16 12c-4 0-5-4-11 0-7 6 1 20 5 19 5-2 6-2 10 0 3 1 6-4 8-8-5-2-6-8-1-11-5-5-8 0-11 0"/>',MSFT:['#f35325','#81bc06','#05a6f0','#ffba08'].map((c,i)=>'<rect x="'+(2+i%2*15)+'" y="'+(2+Math.floor(i/2)*15)+'" width="13" height="13" fill="'+c+'"/>').join(''),NVDA:'<path fill="#76b900" d="M12 3h20v26H12v-4C6 24 2 19 0 16q5-8 12-9v3q-5 1-9 6 4 5 9 6v-3l-5-3 5-3v-3q9-2 16 6-7 9-16 6v3q11 2 19-9Q23 5 12 7zm0 10v6q6 3 11-3-5-5-11-3"/>',TSLA:'<path fill="#df2031" d="M2 7Q16 1 30 7L28 12L19 9L16 31L13 9L4 12ZM1 5V3Q16-2 31 3V5Q16 0 1 5"/>',META:'<path fill="none" stroke="#1675fa" stroke-width="4" d="M16 16Q6-3 3 18T16 16Q26-3 29 18T16 16"/>'}
  return '<span class="logo">'+(icons[k]?'<svg viewBox="0 0 32 32">'+icons[k]+'</svg>':k.slice(0,2))+'</span>'
 }
-function change(p,full=false){let v=p.at(-1),d=v-p.at(-2),sign=d>=0?'+':'−'
+function change(p,full=false){if(p.length<2)return '';let v=p.at(-1),d=v-p.at(-2),sign=d>=0?'+':'−'
  return '<span class="'+(d>=0?'gain':'loss')+'">'+(full?sign+money(Math.abs(d))+' (':'')+sign+Math.abs(d/p.at(-2)*100).toFixed(2)+'%'+(full?')':'')+'</span>'}
 const date=(s,fmt={month:'short',day:'numeric',year:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString('en-US',fmt)
 function render(){
  let [name,rows]=stocks[symbol],{p,prob,near,sim,base}=models[symbol]
- $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+(custom.has(symbol)?'CSV':'Market close')+' · '+date(rows.at(-1)[0])+'</small>'
+ $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(p.at(-1))+change(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
  $('prediction').innerHTML='<div class="row"><h2>Run probability</h2><button class="settings" aria-label="Run settings" title="Run settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button></div><div id="scenario"></div><svg class="gauge" viewBox="0 0 270 162"><defs><linearGradient id="arc"><stop stop-color="#7654ff"/><stop offset="1" stop-color="#b6a4ff"/></linearGradient></defs><path d="M25 126a110 110 0 0 1 220 0" stroke="#2b2c3c" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M25 126a110 110 0 0 1 220 0" stroke="url(#arc)" stroke-width="14" fill="none" pathLength="100" stroke-dasharray="'+prob*100+' 100" stroke-linecap="round"/><g text-anchor="middle" fill="#abb2c7" font-size="13"><text x="25" y="155">0%</text><text x="245" y="155">100%</text><text x="135" y="106" font-size="51" letter-spacing="-2" font-weight="650" fill="#faf9ff">'+pct(prob)+'</text><text x="135" y="130" font-size="14">Model average</text></g></svg>'+[['Similar periods',near],['Monte Carlo',sim],['Historical rate',base]].map(([label,x],i)=>'<div class="metric '+(i===2?'baseline':'')+'">'+label+'<b>'+pct(x)+'</b></div>').join('')+'<button class="link" onclick="backtest()">View backtest</button>'
  drawWatch()
+ if(prob<0){$('prediction').innerHTML='<h2>Run probability</h2><p>Forecasts need 250 daily prices. This listing has '+p.length+'.</p>';chart();return}
  $('scenario').innerHTML=picker('Target gain',[2,3,5,7,10,15,20],target,v=>'+'+v+'%')+' within '+picker('Trading days',[5,10,15,20,30],days,v=>v+' trading days')
  $('scenario').onchange=e=>{
    if(e.target.getAttribute('aria-label')==='Target gain')target=+e.target.value
@@ -84,13 +87,14 @@ function screenRows(){
  $('sort').textContent='Run probability '+(descending?'↓':'↑')
  $('list').innerHTML=Object.keys(models).sort((a,b)=>(models[b].prob-models[a].prob)*(descending?1:-1)).map(k=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1))+'</td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></td><td>'+pct(base)+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity">'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(p.at(-1),k)+'<small class="stamp">'+rowStamp(k)+'</small></td><td>'+change(p)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(prob<0?'—':'<span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b>')+'</td><td>'+(prob<0?'—':pct(base))+'</td></tr>'
  }).join('')
 }
-function choose(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
+function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
 $('sort').onclick=()=>{descending=!descending;screenRows()}
 function chart(){
  let el=$('plot'),W=el.clientWidth,H=el.clientHeight,w=W-59,h=H-38,p=models[symbol].p,n=Math.min(p.length,{'1M':21,'3M':63,'6M':126,'1Y':252,'5Y':1260}[range]),a=p.slice(-n),rows=stocks[symbol][1].slice(-n)
+ if(n<2){el.textContent='Waiting for another trading session.';el.onpointermove=el.onpointerleave=null;return}
  let series=[a,...[20,50].map(len=>a.map((_,j)=>{let end=p.length-n+j+1;return end<len?null:mean(p.slice(end-len,end))}))]
  let vals=series.filter((_,i)=>!hidden.has(i)).flat().filter(v=>v!=null),min=Math.min(...vals),max=Math.max(...vals),span=max-min||max*.02,lo=min-span*.07,hi=max+span*.07
  let x=i=>4+i*(w-4)/(n-1),y=v=>6+(hi-v)/(hi-lo)*h
@@ -99,9 +103,9 @@ function chart(){
  let s='<svg width="100%" height="100%" font-size="12" fill="#abb2c7"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#8664ff" stop-opacity=".36"/><stop offset="100%" stop-color="#8664ff" stop-opacity=".015"/></linearGradient></defs>'
  for(let i=0;i<=5;i++){
  let v=hi-(hi-lo)*i/5,Y=y(v)
- s+='<path stroke="#303440" stroke-dasharray="4 4" d="M4 '+Y+'H'+w+'"/><text x="'+(W-1)+'" text-anchor="end" y="'+(Y+4)+'">$'+v.toFixed(span<10?2:0)+'</text>'
+ s+='<path stroke="#303440" stroke-dasharray="4 4" d="M4 '+Y+'H'+w+'"/><text x="'+(W-1)+'" text-anchor="end" y="'+(Y+4)+'">'+v.toFixed(span<10?2:0)+'</text>'
  }
- let ticks=W<480?3:5
+ let ticks=Math.min(n-1,W<480?3:5)
  for(let i=0;i<=ticks;i++){
  let j=Math.round((n-1)*i/ticks)
  s+='<text x="'+x(j)+'" y="'+(H-4)+'" text-anchor="'+(!i?'start':i===ticks?'end':'middle')+'">'+date(rows[j][0],range==='5Y'?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})+'</text>'
@@ -121,7 +125,8 @@ $('dismiss').onclick=()=>$('modal').close()
 $('overview').onclick=()=>window.scrollTo(0,0)
 $('test').onclick=backtest
 function backtest(){
- const m=models[symbol],rows=stocks[symbol][1],tests=[]
+ if(models[symbol].p.length<250)return show('Backtest','<p>At least 250 daily prices are required.</p>')
+ const rows=stocks[symbol][1].slice(0,feeds[symbol]?.partial?-1:undefined),m=prepare(rows),tests=[]
  for(let i=m.p.length-1-days;i>=Math.max(150+days,m.p.length-1-504);i-=days){
  let {prob,base}=estimate(m,i),hit=+reached(m.p,i)
  tests.push({i,prob,base,hit})
@@ -133,7 +138,7 @@ function settings(){
  show('Run settings','<p>A run occurs when a daily close reaches the target gain from the starting close within the selected window.</p>'+[['Target gain','gain',[2,3,5,7,10,15,20],target,'%'],['Forecast window','days',[5,10,15,20,30],days,' trading days']].map(([label,id,opts,val,u])=>'<label>'+label+'<select id="'+id+'">'+opts.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+u+'</option>').join('')+'</select></label>').join('')+'<button id="apply" class="link">Apply to all stocks</button>')
  $('apply').onclick=()=>{days=+$('days').value;target=+$('gain').value;$('modal').close();calculate()}
 }
-$('help').onclick=()=>show('Methodology','<p>Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p>Built-in prices are saved Yahoo Finance daily closes in USD, without dividend adjustments. No live feed. Imports last until reload. For research only.</p>')
+$('help').onclick=()=>show('Methodology','<p>Each forecast estimates whether a closing price will gain at least '+target+'% within the next '+days+' trading days. The chart range only affects the display. SMA means simple moving average.</p><p><b>Similar periods</b> uses the hit rate among the 60 closest past dates, comparing volatility-scaled 5- and 20-day returns and twice the log of 20-day volatility.</p><p><b>Monte Carlo</b> simulates 2,000 paths by independently resampling the last 126 daily log returns with a fixed random seed.</p><p>The estimate averages these two rates. The historical rate counts hits across all completed windows after a 50-day warmup. Training windows can overlap. Simulations ignore news and may miss shifts in volatility.</p><p>Backtests recalculate both forecasts at each date using only then-available prices. The Brier score averages squared differences between forecasts and outcomes (1 or 0).</p><p>Yahoo Finance supplies daily prices in the listing currency. During a session the latest regular quote stands in for the closing price, so the forecast is provisional. Backtests exclude the unfinished session. Quotes can be delayed. Saved snapshots are labeled. Imports last until reload. For research only.</p>')
 $('upload').onclick=()=>{
  show('Import daily prices','<p>Choose a CSV with Date (YYYY-MM-DD) and Close columns. Include at least 250 unique trading days of split-adjusted USD prices. Only the latest 1,260 rows are used. Files stay in this tab until reload.</p><form id="import"><label>Ticker<input required id="ticker" maxlength="10" pattern="[A-Za-z][A-Za-z0-9.\\-]{0,9}"></label><input required type="file" accept=".csv" id="csv"><p id="error" role="alert"></p><button class="link">Analyze prices</button></form>')
  $('import').onsubmit=async e=>{
@@ -148,15 +153,12 @@ $('upload').onclick=()=>{
  if(!/^\d{4}-\d\d-\d\d$/.test(d)||!isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d||!Number.isFinite(v)||v<=0||data.has(d))throw Error('Check for invalid dates, duplicate dates or missing positive prices.')
  data.set(d,v)}
  if(data.size<250)throw Error('At least 250 trading days are required.')
- stocks[k]=['Imported CSV',Array.from(data).sort(([a],[b])=>a.localeCompare(b)).slice(-1260)];custom.add(k);symbol=k;calculate();$('modal').close()
+ stocks[k]=['Imported CSV',Array.from(data).sort(([a],[b])=>a.localeCompare(b)).slice(-1260)];custom.add(k);delete feeds[k];failed.delete(k);selection++;symbol=k;calculate();$('modal').close()
  }catch(err){$('error').textContent=err.message}
  }
 }
 let q=$('query'),res=$('results')
-q.oninput=q.onfocus=()=>{res.hidden=false;res.innerHTML=Object.keys(stocks).filter(k=>(k+' '+stocks[k][0]).toLowerCase().includes(q.value.trim().toLowerCase())).map(k=>'<button onclick="choose(\''+k+'\')">'+k+' · '+stocks[k][0]+'</button>').join('')||'<button onclick="$(\'upload\').click();res.hidden=true">No matches · Import CSV</button>'}
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true})
-document.onkeydown=e=>{if($('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){res.querySelector('button')?.click();q.blur()}}
-calculate()
-new ResizeObserver(chart).observe($('plot'))
+document.onkeydown=e=>{if($('modal').open||e.target.tagName==='SELECT')return;if(document.activeElement!==q&&['ArrowLeft','ArrowRight'].includes(e.key)&&favorites.length&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const i=favorites.indexOf(symbol);choose(favorites[i<0?0:(i+(e.key==='ArrowRight'?1:-1)+favorites.length)%favorites.length]);return}if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){res.hidden=true;q.blur()}if(e.key==='Enter'&&document.activeElement===q&&!res.hidden){submitSearch()}}
 
 

@@ -1,0 +1,50 @@
+const ticker=/^[A-Z0-9][A-Z0-9.-]{0,24}$/
+const clean=s=>String(s||'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c])).slice(0,140)
+const cache=new Map()
+async function yahoo(path,ttl){
+ const prev=cache.get(path)
+ if(prev&&prev.until>Date.now())return prev.data
+ const r=await fetch('https://query1.finance.yahoo.com'+path,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
+ if(!r.ok)throw Error(r.status===404?'missing':'provider')
+ const data=await r.json()
+ if(cache.size>=60)cache.delete(cache.keys().next().value)
+ cache.set(path,{until:Date.now()+ttl,data})
+ return data
+}
+async function lookup(q){
+ const data=await yahoo('/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=12&newsCount=0',120000)
+ return data.quotes.filter(v=>['EQUITY','ETF'].includes(v.quoteType)&&ticker.test(v.symbol)).map(v=>({key:v.symbol,name:clean(v.longname||v.shortname),exchange:clean(v.exchDisp||v.exchange)}))
+}
+async function prices(k,short){
+ const data=await yahoo('/v8/finance/chart/'+k+'?range='+(short?'5d':'5y')+'&interval=1d',25000)
+ const r=data.chart.result?.[0],m=r?.meta
+ if(!m||!['EQUITY','ETF'].includes(m.instrumentType)||!m.regularMarketTime||!(m.regularMarketPrice>0))throw Error('missing')
+ const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:m.exchangeTimezoneName,year:'numeric',month:'2-digit',day:'2-digit'})
+ const day=t=>fmt.format(new Date(t*1000))
+ const latest=day(m.regularMarketTime),map=new Map()
+ for(const [i,t] of (r.timestamp||[]).entries()){
+  const price=r.indicators.quote[0].close[i]
+  if(price>0&&day(t)<latest)map.set(day(t),Number(price.toPrecision(8)))
+ }
+ map.set(latest,m.regularMarketPrice)
+ const period=m.currentTradingPeriod?.regular
+ const partial=!!period&&latest===day(period.start)&&m.regularMarketTime<period.end&&Date.now()<period.end*1000+60000
+ return {key:k,name:clean(m.longName||m.shortName||k),currency:clean(m.currency),exchange:clean(m.fullExchangeName),asOf:m.regularMarketTime*1000,partial,rows:Array.from(map).slice(-1260)}
+}
+export default {async fetch(req){
+ const {pathname,searchParams}=new URL(req.url)
+ const file=pathname==='/'?'/index.html':pathname
+ if(Object.hasOwn(assets,file)){
+ const type=file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript'
+ return new Response(assets[file],{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-cache'}})
+ }
+ const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
+ try{
+ const q=(searchParams.get('q')||'').trim()
+ if(pathname==='/api/search'&&q&&q.length<=80)return json(await lookup(q))
+ if(pathname==='/api/prices'&&ticker.test(q))return json(await prices(q,searchParams.get('recent')==='1'))
+ return json({error:'Unknown ticker or request.'},404)
+ }catch(e){
+ return e.message==='missing'?json({error:'No equity or ETF found for this ticker.'},404):json({error:'Market data temporarily unavailable. Try again shortly.'},503)
+ }
+}}

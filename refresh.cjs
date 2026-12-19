@@ -8,4 +8,5 @@ for(const ticker of 'NVDA AAPL MSFT TSLA AMZN GOOGL META AMD AVGO NFLX PLTR JPM 
  if(rows.length>500)data[ticker]=[r.meta.longName||ticker,rows]
  }catch(e){console.error(ticker,e.message.slice(0,70))}
 }
-if(data.NVDA)fs.writeFileSync('dist/data.js','const stocks='+JSON.stringify(data))
+if(data.NVDA)fs.writeFileSync('src/data.js','const stocks='+JSON.stringify(data))
+
