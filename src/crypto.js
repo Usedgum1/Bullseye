@@ -115,7 +115,7 @@ function cryptoChart(){
  $('cryptoPeriod').innerHTML=['Live','1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===cryptoRange?'active':'')+'" onclick="cryptoRange=\''+t+'\';cryptoChart()">'+t+'</button>').join('')
  if(cryptoRange==='Live'){
   cryptoHidden.clear()
-  $('cryptoLegend').innerHTML='<small>One-minute live chart · hover for a print</small>'
+  $('cryptoLegend').innerHTML='<small>1-minute chart · <span class="chartHint">Hover for details</span></small>'
   if(!liveViews.cryptoPlot||!liveViews.cryptoPlot.rows.length)panel.replaceChildren()
   loadLiveChart('cryptoPlot',cryptoKey).then(()=>{
    if(cryptoRange==='Live'&&cryptoLive)pushLiveTick('cryptoPlot',cryptoLive.price,cryptoLive.time)
@@ -170,7 +170,7 @@ function cryptoChart(){
   if(intraday){const pos=e.clientX-el.getBoundingClientRect().left;j=rows.reduce((best,_,i)=>Math.abs(x(i)-pos)<Math.abs(x(best)-pos)?i:best,0)}
   $('cryptoRsiValue').textContent=valueAt(j);$('cryptoRsiCursor')?.setAttribute('d','M'+x(j)+' 4v80')
   t.hidden=false;t.innerHTML=(intraday?clockTime(rows[j][0]):date(rows[j][0]))+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>cryptoHidden.has(i)||!b[j]?'':'<br>'+names[i]+' '+cryptoMoney(b[j])).join('')
-  t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cryptoCursor').setAttribute('d','M'+x(j)+' 6v'+h)
+  t.style.left=Math.max(0,Math.min(el.clientWidth-t.offsetWidth,x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10))+'px';$('cryptoCursor').setAttribute('d','M'+x(j)+' 6v'+h)
  }
  panel.onpointerleave=el.onpointerleave=()=>{$('cryptoRsiValue').textContent=valueAt(n-1);$('cryptoRsiCursor')?.removeAttribute('d');$('cryptoTip').hidden=true;$('cryptoCursor').removeAttribute('d')}
 }

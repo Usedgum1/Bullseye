@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in</title>
+<link rel="icon" href="logo.png" type="image/png">
+<style>
+  html,body{margin:0;min-height:100%;background:#000;color:#fff;font:16px 'Segoe UI',Arial,sans-serif}
+  body{overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  form{position:relative;width:min(720px,94vw);aspect-ratio:1261/915;max-height:calc(100vh - 48px);background:#000 url(logo.png) center calc(100% - 10px)/auto 85% no-repeat;border:1px solid #242424;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #000c}
+  .fields{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(300px,70%);padding:0}
+  h1{margin:0 0 4px;font-size:24px;text-align:center;text-shadow:0 2px 10px #000,0 0 18px #000}
+  p{margin:0 0 10px;color:#f0f0f0;text-align:center;text-shadow:0 2px 10px #000,0 0 18px #000}
+  label{display:block;margin:0 0 8px;color:#f0f0f0;font-size:14px;text-shadow:0 2px 8px #000,0 0 14px #000}
+  input{display:block;width:100%;margin-top:4px;padding:8px 12px;border:1px solid #3a3a3a;border-radius:10px;background:#000000d9;color:#fff;font:inherit}
+  button{position:absolute;right:22px;bottom:18px;width:auto;min-width:128px;margin:0;padding:12px 22px;border:0;border-radius:10px;background:#39ff14;color:#041204;font:inherit;font-weight:700;cursor:pointer}
+  .error{position:absolute;left:22px;right:168px;bottom:26px;margin:0;color:#ff2a2a;text-align:left;text-shadow:0 2px 8px #000,0 0 14px #000}
+  @media(max-width:700px),(max-height:480px){
+    *,*:before,*:after{box-sizing:border-box}
+    body{overflow:auto}
+    main{padding:20px 16px;min-height:100svh}
+    form{display:flex;flex-direction:column;width:min(100%,350px);aspect-ratio:auto;max-height:none;padding:20px;border-radius:18px;border:1px solid #242424;background:#000}
+    form:before{content:'';height:98px;background:url(logo.png) center/contain no-repeat;margin-bottom:14px}
+    .fields,button,.error{position:static;transform:none;width:100%}
+    h1{font-size:22px}
+    input,button{font-size:16px;min-height:46px}
+    label{margin-bottom:14px}
+    .error:not(:empty){margin:0 0 14px}
+  }
+</style>
+<canvas id="pixels" aria-hidden="true"></canvas>
+<main>
+  <form method="post" action="/login">
+    <div class="fields">
+      <h1>Sign in</h1>
+      <p>Authorized users only.</p>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="error" id="error"></div>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+<script>
+  if (new URLSearchParams(location.search).get('error')) error.textContent = 'Email or password is not authorized.'
+  const canvas = document.getElementById('pixels')
+  const ctx = canvas.getContext('2d')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const colors = ['#39ff14', '#ff2a2a']
+  const started = performance.now()
+  let particles = []
+  let width = 0
+  let height = 0
+  function span(){ return height + 56 }
+  function resize(){
+    const nextW = innerWidth
+    const nextH = innerHeight
+    const dpr = Math.min(devicePixelRatio || 1, 2)
+    if (width && height && particles.length) {
+      const sx = nextW / width
+      const sy = nextH / height
+      for (const p of particles) {
+        p.x *= sx
+        p.y0 *= sy
+      }
+    }
+    width = nextW
+    height = nextH
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+  function fill(){
+    const count = Math.round(Math.min(140, Math.max(70, width * height / 14000)))
+    const travel = span()
+    particles = Array.from({length: count}, (_, i) => ({
+      x: Math.random() * width,
+      y0: ((i + Math.random()) / count) * travel - 20,
+      size: 2 + Math.random() * 3,
+      speed: 10 + Math.random() * 16,
+      drift: (Math.random() - 0.5) * 8,
+      color: colors[Math.random() < 0.5 ? 0 : 1],
+      alpha: 0.35 + Math.random() * 0.5
+    }))
+  }
+  function wrap(value, size){
+    return ((value % size) + size) % size
+  }
+  function frame(now){
+    const t = reduce ? 0 : (now - started) / 1000
+    const travel = span()
+    ctx.clearRect(0, 0, width, height)
+    for (const p of particles) {
+      const y = wrap(p.y0 - p.speed * t + 20, travel) - 20
+      const x = wrap(p.x + p.drift * t + 8, width + 16) - 8
+      const fade = 26
+      let edge = 1
+      if (y < fade) edge = Math.max(0, (y + 20) / (fade + 20))
+      else if (y > height - fade) edge = Math.max(0, (height + 20 - y) / (fade + 20))
+      ctx.globalAlpha = p.alpha * edge
+      ctx.fillStyle = p.color
+      ctx.fillRect(x, y, p.size, p.size)
+    }
+    ctx.globalAlpha = 1
+    requestAnimationFrame(frame)
+  }
+  addEventListener('resize', resize)
+  resize()
+  fill()
+  requestAnimationFrame(frame)
+</script>
+</html>

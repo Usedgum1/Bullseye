@@ -124,7 +124,16 @@ function render(){
 function line(a,x,y){return a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')}
 let pageNumber=1,screenSort='prob'
 const headers=document.querySelectorAll('#screen [data-order]')
+const phoneMetric=$('phoneMetric'),reverseSort=$('reverseSort')
+const compactLabels={downside:'Downside',prob:'Run probability',advantage:'Advantage'}
+for(const b of headers)phoneMetric.add(new Option(compactLabels[b.dataset.order]||b.firstChild.textContent,b.dataset.order))
+phoneMetric.onchange=()=>Array.from(headers).find(b=>b.dataset.order===phoneMetric.value).click()
+reverseSort.onclick=()=>Array.from(headers).find(b=>b.dataset.order===screenSort).click()
 function screenRows(){
+ phoneMetric.value=screenSort
+ reverseSort.textContent=descending?'↓':'↑'
+ reverseSort.setAttribute('aria-label',descending?'Sort ascending':'Sort descending')
+ $('list').closest('table').dataset.metric=screenSort
  const keys=rankedKeys(),{page,pages,start,rows}=screenPage(keys,pageNumber)
  queueAccuracy(keys,rows)
  pageNumber=page
@@ -144,7 +153,7 @@ function screenRows(){
  $('pageLinks').innerHTML=pages>1?links+link(page+1,'Next'):''
  $('list').innerHTML=rows.map((k,index)=>{
  let {p,prob,base}=models[k],a=p.slice(-30),min=Math.min(...a),max=Math.max(...a)
- return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(livePrice(k),k)+tableStamp(k)+'</td><td>'+liveChange(k)+'</td><td><svg width="104" height="30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+downsideCell(models[k])+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td><td>'+advantageCell(models[k])+'</td></tr>'
+ return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(livePrice(k),k)+tableStamp(k)+'</td><td>'+liveChange(k)+'</td><td><svg width="104" height="30" viewBox="0 0 104 30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+downsideCell(models[k])+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td><td>'+advantageCell(models[k])+'</td></tr>'
  }).join('')||'<tr><td colspan="10" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
 }
 function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
@@ -181,7 +190,7 @@ function chart(){
  $('period').innerHTML=['Live','1M','3M','6M','1Y','5Y'].map(t=>'<button class="'+(t===range?'active':'')+'" onclick="range=\''+t+'\';chart()">'+t+'</button>').join('')
  if(range==='Live'){
   hidden.clear()
-  $('legend').innerHTML='<small>One-minute live chart · hover for a print</small>'
+  $('legend').innerHTML='<small>1-minute chart · <span class="chartHint">Hover for details</span></small>'
   if(!liveViews.plot||liveViews.plot.key!==symbol)panel.replaceChildren()
   if(custom.has(symbol)){stopLiveChart('plot');$('plot').textContent='Live chart needs market prices. This CSV contains daily closes.';return}
   loadLiveChart('plot',symbol).then(()=>{
@@ -236,7 +245,7 @@ function chart(){
  const rsi=wilderRSI(p).slice(-n),ry=v=>84-.8*v
  const valueAt=j=>rsi[j]==null?'—':rsi[j].toFixed(1)
  panel.innerHTML='<div title="Wilder RSI · 14 periods">RSI (14) <b id="rsiValue">'+valueAt(n-1)+'</b></div>'+(p.length<15?'Requires 15 prices':'<svg width="100%" height="88" fill="#abb2c7" font-size="12"><rect x="4" y="28" width="'+Math.max(0,w-4)+'" height="32" fill="#9682ff12"/>'+[70,30].map(v=>'<path stroke="#626079" stroke-dasharray="4 4" d="M4 '+ry(v)+'H'+w+'"/><text x="'+(W-1)+'" y="'+(ry(v)+4)+'" text-anchor="end">'+v+'</text>').join('')+'<path stroke="#bb9aff" fill="none" stroke-width="1.8" d="'+line(rsi,x,ry)+'"/><circle cx="'+w+'" cy="'+ry(rsi.at(-1))+'" r="3" fill="#bb9aff"/><path id="rsiCursor" stroke="#8696af" stroke-dasharray="4 3"/></svg>')
- panel.onpointermove=el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');if(intraday){const pos=e.clientX-el.getBoundingClientRect().left;j=rows.reduce((best,_,i)=>Math.abs(x(i)-pos)<Math.abs(x(best)-pos)?i:best,0)}$('rsiValue').textContent=valueAt(j);$('rsiCursor')?.setAttribute('d','M'+x(j)+' 4v80');t.hidden=false;t.innerHTML=(intraday?clockTime(rows[j][0]):date(rows[j][0]))+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+names[i]+' '+money(b[j])).join('');t.style.left=(x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10)+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
+ panel.onpointermove=el.onpointermove=e=>{let j=Math.max(0,Math.min(n-1,Math.round((e.clientX-el.getBoundingClientRect().left-4)/(w-4)*(n-1)))),t=$('tip');if(intraday){const pos=e.clientX-el.getBoundingClientRect().left;j=rows.reduce((best,_,i)=>Math.abs(x(i)-pos)<Math.abs(x(best)-pos)?i:best,0)}$('rsiValue').textContent=valueAt(j);$('rsiCursor')?.setAttribute('d','M'+x(j)+' 4v80');t.hidden=false;t.innerHTML=(intraday?clockTime(rows[j][0]):date(rows[j][0]))+'<br>RSI (14) '+valueAt(j)+series.map((b,i)=>hidden.has(i)||!b[j]?'':'<br>'+names[i]+' '+money(b[j])).join('');t.style.left=Math.max(0,Math.min(el.clientWidth-t.offsetWidth,x(j)>W/2?x(j)-t.offsetWidth-10:x(j)+10))+'px';$('cursor').setAttribute('d','M'+x(j)+' 6v'+h)}
  panel.onpointerleave=el.onpointerleave=()=>{$('rsiValue').textContent=valueAt(n-1);$('rsiCursor')?.removeAttribute('d');$('tip').hidden=true;$('cursor').removeAttribute('d')}
 }
 function toggle(i){if(!i)return;hidden.has(i)?hidden.delete(i):hidden.add(i);chart()}

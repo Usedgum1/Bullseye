@@ -11,10 +11,25 @@ function liveTheme(){
  if(theme==='purple')return {up:'#3ee0a8',down:'#ff6f86',grid:'#2c3040',text:'#aeb6cc',fill:.32,glow:'#9d8cff',ink:'#07140d'}
  return {up:'#39ff14',down:'#ff2a2a',grid:'#242424',text:'#d0d0d0',fill:.3,glow:'#39ff14',ink:'#041204'}
 }
+// A press inspects a price. The browser still handles vertical scrolling and zoom.
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return
+ const chart=e.target.closest('canvas.liveCanvas,#plot:not(.livePlot),#cryptoPlot:not(.livePlot),#rsiPanel,#cryptoRsi')
+ chart?.onpointermove?.(e)
+})
+function bindLiveHover(view){
+ view.canvas.onpointermove=e=>hoverLive(view,e)
+ view.canvas.onpointerleave=e=>clearLiveHover(view,e)
+ view.rsi.onpointermove=e=>hoverLive(view,e)
+ view.rsi.onpointerleave=e=>clearLiveHover(view,e)
+}
 function liveView(id){
  const plot=$(id),rsi=$(id==='plot'?'rsiPanel':'cryptoRsi')
  const prev=liveViews[id]
- if(prev&&prev.canvas&&plot.contains(prev.canvas))return prev
+ if(prev&&prev.canvas&&plot.contains(prev.canvas)){
+  bindLiveHover(prev)
+  return prev
+ }
  if(prev){
   prev.running=false
   if(prev.raf)cancelAnimationFrame(prev.raf)
@@ -29,8 +44,7 @@ function liveView(id){
   session:prev?.session,hover:-1,shown:prev?.shown||0,target:prev?.target||0,
   raf:0,running:false,failed:false,loading:false,checked:prev?.checked||0,pad:null,rsiAt:0
  }
- canvas.onpointermove=e=>hoverLive(view,e)
- canvas.onpointerleave=()=>{view.hover=-1;tip.hidden=true}
+ bindLiveHover(view)
  if(view.rows.length){
   badge.querySelector('span').textContent=(view.source||'Live')+' · 1m'
   startLiveLoop(view)
@@ -98,20 +112,35 @@ function liveEmpty(id,message){
  rsi.replaceChildren()
  if(liveViews[id]){liveViews[id].rows=[];liveViews[id].key=null;liveViews[id].shown=0;liveViews[id].target=0}
 }
+function liveHoverIndex(view,clientX,box){
+ const pad=livePad(view),n=view.rows.length
+ const span=box.width-pad.l-pad.r-10
+ const t=span>0?(clientX-box.left-pad.l)/span:0
+ return Math.max(0,Math.min(n-1,Math.round(t*(n-1))))
+}
 function hoverLive(view,e){
- const box=view.canvas.getBoundingClientRect()
- const x=e.clientX-box.left
- const pad=livePad(view)
  const n=view.rows.length
  if(n<2)return
- const t=(x-pad.l)/(box.width-pad.l-pad.r-10)
- view.hover=Math.max(0,Math.min(n-1,Math.round(t*(n-1))))
+ const rsiCanvas=view.rsi.querySelector('canvas.liveRsi')
+ const onRsi=view.rsi.contains(e.target)
+ const box=(onRsi&&rsiCanvas?rsiCanvas:view.canvas).getBoundingClientRect()
+ view.hover=liveHoverIndex(view,e.clientX,box)
  const row=view.rows[view.hover]
+ const rsi=view.rsiSeries?.[view.hover]
  view.tip.hidden=false
- view.tip.innerHTML='<b>'+liveMoney(row[1],view.id)+'</b><span>'+liveClock(row[0],view.zone)+'</span>'
- const left=Math.max(8,Math.min(box.width-view.tip.offsetWidth-8,x+14))
+ view.tip.innerHTML='<b>'+liveMoney(row[1],view.id)+'</b><span>'+liveClock(row[0],view.zone)+'</span><span>RSI (14) '+(rsi==null?'—':rsi.toFixed(1))+'</span>'
+ const plotBox=view.canvas.getBoundingClientRect()
+ const x=e.clientX-plotBox.left
+ const left=Math.max(8,Math.min(plotBox.width-view.tip.offsetWidth-8,x+14))
  view.tip.style.left=left+'px'
  view.tip.style.top='16px'
+ drawLiveRsi(view)
+}
+function clearLiveHover(view,e){
+ if(e?.relatedTarget&&(view.plot.contains(e.relatedTarget)||view.rsi.contains(e.relatedTarget)))return
+ view.hover=-1
+ view.tip.hidden=true
+ if(view.rows.length)drawLiveRsi(view)
 }
 function livePad(view){
  return view.pad||{l:12,r:86,t:28,b:30,w:view.canvas.clientWidth,h:view.canvas.clientHeight}
@@ -275,15 +304,17 @@ function drawLive(view){
 }
 function drawLiveRsi(view){
  const p=view.rows.map(r=>r[1]),rsi=wilderRSI(p),n=p.length
+ view.rsiSeries=rsi
  const last=rsi.at(-1)
+ const shown=view.hover>=0?rsi[view.hover]:last
  let label=view.rsi.querySelector('.liveRsiLabel'),canvas=view.rsi.querySelector('canvas.liveRsi')
  if(!label||!canvas){
-  view.rsi.innerHTML='<div class="liveRsiLabel" title="Wilder RSI · 14 one-minute prices">RSI (14) <b>'+(last==null?'—':last.toFixed(1))+'</b></div>'
+  view.rsi.innerHTML='<div class="liveRsiLabel" title="Wilder RSI · 14 one-minute prices">RSI (14) <b>'+(shown==null?'—':shown.toFixed(1))+'</b></div>'
   canvas=document.createElement('canvas')
   canvas.className='liveRsi'
   view.rsi.append(canvas)
   label=view.rsi.querySelector('.liveRsiLabel')
- }else label.innerHTML='RSI (14) <b>'+(last==null?'—':last.toFixed(1))+'</b>'
+ }else label.innerHTML='RSI (14) <b>'+(shown==null?'—':shown.toFixed(1))+'</b>'
  if(n<15)return
  const w=view.plot.clientWidth,h=92,dpr=Math.min(devicePixelRatio||1,2)
  canvas.style.width='100%';canvas.style.height=h+'px'
@@ -294,7 +325,7 @@ function drawLiveRsi(view){
  ctx.setTransform(dpr,0,0,dpr,0,0)
  ctx.clearRect(0,0,w,h)
  const theme=liveTheme(),pad={l:12,r:view.pad?.r||86}
- const x=i=>pad.l+i/(n-1)*(w-pad.l-pad.r),y=v=>86-.78*v
+ const x=i=>pad.l+i/(n-1)*(w-pad.l-pad.r-10),y=v=>86-.78*v
  const band=ctx.createLinearGradient(0,y(70),0,y(30))
  band.addColorStop(0,'#9682ff18')
  band.addColorStop(1,'#9682ff08')
@@ -319,6 +350,20 @@ function drawLiveRsi(view){
   ctx.lineJoin='round'
   ctx.lineCap='round'
   ctx.stroke()
+ }
+ if(view.hover>=0){
+  const hx=x(view.hover),v=rsi[view.hover]
+  ctx.strokeStyle=hexAlpha('#ffffff',.35)
+  ctx.setLineDash([4,4])
+  ctx.beginPath();ctx.moveTo(hx,4);ctx.lineTo(hx,h-4);ctx.stroke()
+  ctx.setLineDash([])
+  if(v!=null){
+   ctx.beginPath();ctx.arc(hx,y(v),4,0,Math.PI*2)
+   ctx.fillStyle='#fff';ctx.fill()
+   ctx.lineWidth=2
+   ctx.strokeStyle=document.documentElement.dataset.theme==='black'?'#e8e8e8':document.documentElement.dataset.theme==='purple'?'#c4a6ff':'#ffffff'
+   ctx.stroke()
+  }
  }
 }
 async function loadLiveChart(id,key){
