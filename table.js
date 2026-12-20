@@ -36,9 +36,9 @@ function tableRows(keys,models,stocks,query,sort,desc){
  }).map(r=>r.stock)
 }
 function screenPage(keys,page){
- const pages=Math.max(1,Math.ceil(keys.length/20))
+ const pages=Math.max(1,Math.ceil(keys.length/10))
  page=Math.max(1,Math.min(page,pages))
- const start=(page-1)*20
- return {page,pages,start,rows:keys.slice(start,start+20)}
+ const start=(page-1)*10
+ return {page,pages,start,rows:keys.slice(start,start+10)}
 }
 if(typeof module!=='undefined')module.exports={wilderRSI,tableRows,screenPage}

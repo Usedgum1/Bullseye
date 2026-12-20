@@ -67,11 +67,46 @@ function resetDividendPage(){
  dividendPage=1
  renderDividends()
 }
+let dividendCalcMode='amount'
+function dividendCalcShares(r){
+ const n=Number($('dividendCalcValue').value)
+ if(!r||!Number.isFinite(n)||n<0)return null
+ return dividendCalcMode==='amount'?(r.price>0?n/r.price:null):n
+}
+function renderDividendCalc(){
+ const r=dividendData?.rows.find(x=>x.key===dividendPick)
+ $('dividendCalcStock').textContent=r?r.key+' · '+r.name+' · '+dividendMoney(r.price):'Select a stock in the screener.'
+ $('dividendCalcLabel').textContent=dividendCalcMode==='amount'?'Amount invested':'Shares owned'
+ $('dividendCalcPrefix').hidden=dividendCalcMode!=='amount'
+ $('dividendCalcPrefix').textContent='$'
+ for(const b of $('dividendCalcMode').children)b.setAttribute('aria-pressed',b.dataset.mode===dividendCalcMode)
+ const shares=dividendCalcShares(r)
+ if(!r){$('dividendCalcOut').innerHTML='<div><small>Yearly</small><b>—</b></div><div><small>Quarterly</small><b>—</b></div>';return}
+ if(shares==null){$('dividendCalcOut').innerHTML='<div><small>Yearly</small><b>—</b></div><div><small>Quarterly</small><b>—</b></div><p class="dividendCalcNote">Enter an amount or share count.</p>';return}
+ const yearly=shares*r.payout,quarterly=yearly/4,payments=r.events?.length||0
+ const sharesText=shares.toLocaleString('en-US',{maximumFractionDigits:4})
+ $('dividendCalcOut').innerHTML=
+  '<div><small>'+(dividendCalcMode==='amount'?'Shares':'Cost')+'</small><b>'+(dividendCalcMode==='amount'?sharesText:dividendMoney(shares*r.price))+'</b></div>'+
+  '<div><small>Yearly</small><b>'+dividendMoney(yearly)+'</b></div>'+
+  '<div><small>Quarterly</small><b>'+dividendMoney(quarterly)+'</b></div>'+
+  '<div><small>Payments in 12 months</small><b>'+payments+'</b></div>'+
+  (r.payout>0?'':'<p class="dividendCalcNote">No cash dividends in the last 12 months.</p>')+
+  (r.flagged?'<p class="dividendCalcNote">This payout is flagged, so the estimate may be irregular.</p>':'')
+}
+function setDividendCalcMode(mode){
+ const r=dividendData?.rows.find(x=>x.key===dividendPick)
+ const shares=dividendCalcShares(r)
+ if(shares!=null&&mode!==dividendCalcMode){
+  $('dividendCalcValue').value=mode==='shares'?String(Number(shares.toFixed(4))):String(Number((shares*r.price).toFixed(2)))
+ }
+ dividendCalcMode=mode
+ renderDividendCalc()
+}
 function showDividend(key,scroll=true){
  const r=dividendData?.rows.find(x=>x.key===key)
  $('dividendDetail').hidden=!r
  dividendPick=r?.key??null
- if(!r)return
+ if(!r){renderDividendCalc();return}
  $('dividendQuote').innerHTML=logo(key)+'<div><h1>'+key+'</h1><small>'+r.name+'</small></div><div class="price">'+dividendMoney(r.price)+dividendSigned(r.annual)+'<small>1Y</small></div>'+(r.flagged?'<button id="reviewPayout">⚑ Review payouts</button>':'')
  if(r.flagged)$('reviewPayout').onclick=dividendGuide
  const events=r.events
@@ -90,9 +125,11 @@ function showDividend(key,scroll=true){
  if(events.length)inspect(events.length-1)
  $('payoutTable').innerHTML=events.length?'<table><thead><tr><th>Ex-date</th><th>USD per share</th></tr></thead><tbody>'+events.slice().reverse().map(([d,v])=>'<tr><td>'+date(d)+'</td><td>$'+v.toFixed(4)+'</td></tr>').join('')+'</tbody></table>':'<p>No cash dividends in the last 12 months.</p>'
  const score=r.score
+ quickRead('dividendQuick','Dividend score · '+dividendPct(r.yieldPct)+' yield',score,true)
  $('dividendStats').innerHTML='<svg class="gauge" viewBox="0 0 270 154" role="img" aria-label="'+(score==null?'Unscored':score+' out of 100')+'"><g fill="none" stroke-width="14" stroke-linecap="round"><path d="M25 126a110 110 0 0 1 220 0" stroke="#ffffff20"/>'+(score>0?'<path d="M25 126a110 110 0 0 1 220 0" stroke="var(--accent,#9784ff)" pathLength="100" stroke-dasharray="'+score+' 100"/>':'')+'</g><text x="135" y="107" text-anchor="middle" fill="currentColor" font-size="'+(score==null?24:48)+'" font-weight="650">'+(score??'Unscored')+'</text><text x="135" y="132" text-anchor="middle" font-size="13" fill="currentColor">'+(score==null?'':'out of 100')+'</text></svg><div class="payoutMetrics"><div>TTM yield<b>'+dividendPct(r.yieldPct)+'</b></div><div>Paid / share<b>'+dividendMoney(r.payout)+'</b></div><div>Growth<b>'+dividendSigned(r.growth)+'</b></div></div>'
  $('viewStock').textContent='View '+key+' in Stocks'
  $('viewStock').onclick=()=>{showAppPage('stocks');choose(key)}
+ renderDividendCalc()
  for(const row of $('dividendList').querySelectorAll('tr[data-key]'))row.classList.toggle('selected',row.dataset.key===key)
  if(scroll&&!$('dividendsPage').hidden)window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
@@ -166,6 +203,12 @@ $('dividendSearch').onkeydown=e=>{if(e.key==='Enter')lookupDividend()}
 dividendSort.onchange=()=>sortDividends(dividendSort.value,false)
 $('dividendReverse').onclick=()=>sortDividends(dividendSort.value,true)
 $('dividendFloor').onchange=$('dividendFlags').onchange=resetDividendPage
+$('dividendCalcValue').oninput=renderDividendCalc
+$('dividendCalcMode').onclick=e=>{
+ const button=e.target.closest('button[data-mode]')
+ if(button)setDividendCalcMode(button.dataset.mode)
+}
+renderDividendCalc()
 $('dividendPageLinks').onclick=e=>{
  const n=Number(e.target.dataset.page)
  if(n&&n!==dividendPage){dividendPage=n;renderDividends();$('dividendScreen').scrollIntoView({block:'start'})}

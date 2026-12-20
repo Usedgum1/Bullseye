@@ -5,16 +5,46 @@ const colors=['#9784ff','#ffc372','#40d8d1'],labels=['Close','20D SMA','50D SMA'
 let favorites=['AAPL','NVDA','MSFT','TSLA','AMZN']
 try{const saved=JSON.parse(localStorage.getItem('watchlist'));if(Array.isArray(saved))favorites=saved.filter(k=>typeof k==='string'&&/^[A-Z0-9][A-Z0-9.-]{0,24}$/.test(k))}catch{}
 const star='<svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z"/></svg>'
+function watchChip(k){
+ const model=models[k]
+ if(!model)return '<b>'+k+'</b><small>Load</small>'
+ const recent=model.p.slice(-20)
+ const low=Math.min(...recent),span=Math.max(...recent)-low
+ const path=line(recent,i=>1+42*i/Math.max(1,recent.length-1),v=>span?19-16*(v-low)/span:11)
+ const trend=recent.at(-1)>=recent[0]?'rising':'falling'
+ const estimate=model.prob<0?'—':pct(model.prob)
+ return '<b>'+k+'</b>'+liveChange(k)+'<svg viewBox="0 0 44 22" aria-hidden="true" class="'+trend+'"><path d="'+path+'"/></svg><small>Run '+estimate+'</small>'
+}
 function drawWatch(){
  const on=favorites.includes(symbol),btn=$('pin')
  btn.innerHTML=star
  btn.title=on?'Remove from watchlist':'Add to watchlist'
  btn.setAttribute('aria-label',btn.title)
  btn.setAttribute('aria-pressed',on)
- $('watch').innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button aria-pressed="'+(k===symbol)+'" data-stock="'+k+'">'+k+(models[k]?liveChange(k):'<small>Load</small>')+'</button>').join(''):'<small>Star a stock to keep it here.</small>')
- $('watch').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.stock)}
- const active=$('watch').querySelector('[aria-pressed=true]')
- if(active)$('watch').scrollLeft=Math.max(0,active.offsetLeft-$('watch').clientWidth+active.offsetWidth+10)
+ const watch=$('watch')
+ const keys=favorites.join(',')
+ const rebuild=watch.dataset.keys!==keys
+ if(rebuild){
+  watch.innerHTML='<span title="Use the left and right arrow keys to switch stocks">Watchlist</span>'+(favorites.length?favorites.map(k=>'<button data-stock="'+k+'"></button>').join(''):'<small>Star a stock to keep it here.</small>')
+  watch.dataset.keys=keys
+  watch.onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.stock)}
+ }
+ for(const button of watch.querySelectorAll('button')){
+  const k=button.dataset.stock
+  const html=watchChip(k)
+  if(button._chip!==html){
+   button.innerHTML=html
+   button.dataset.chip=html
+  }
+  button.title='1-day change · 20-session trend · +'+target+'% within '+days+' trading days'
+  if(button.getAttribute('aria-pressed')!==String(k===symbol))button.setAttribute('aria-pressed',k===symbol)
+  if(k===symbol&&(rebuild||watch.dataset.active!==symbol)){
+   const box=button.getBoundingClientRect(),rail=watch.getBoundingClientRect()
+   if(box.right>rail.right)watch.scrollLeft+=box.right-rail.right+4
+   else if(box.left<rail.left)watch.scrollLeft+=box.left-rail.left-4
+  }
+ }
+ watch.dataset.active=symbol
 }
 function pin(){
  favorites=favorites.includes(symbol)?favorites.filter(k=>k!==symbol):[symbol,...favorites]
@@ -118,6 +148,8 @@ function render(){
  $('quote').innerHTML=logo(symbol)+'<div><h1>'+symbol+'<button id="pin" onclick="pin()"></button></h1><small>'+name+'</small></div><div class="price">'+money(livePrice(symbol))+liveChange(symbol,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+statusLabel(symbol)+'</small>'
  drawWatch()
  updateGauge(p.length,prob,near,sim,base)
+ quickRead('stockQuick','Chance of +'+target+'% in '+days+' trading days',prob)
+ priceFeedback('quote',symbol,livePrice(symbol))
  refreshAccuracy()
  chart()
 }
@@ -156,7 +188,7 @@ function screenRows(){
  return '<tr class="'+(k===symbol?'selected':'')+'" onclick="choose(\''+k+'\')"><td><button class="identity"><span class="rank">'+(start+index+1)+'</span>'+logo(k)+k+'<small>'+stocks[k][0]+'</small></button></td><td>'+money(livePrice(k),k)+tableStamp(k)+'</td><td>'+liveChange(k)+'</td><td><svg width="104" height="30" viewBox="0 0 104 30"><path fill="none" stroke-width="1.9" stroke="'+(a.at(-1)>=a[0]?'#36deb2':'#ff718b')+'" d="'+line(a,i=>i*3.5,v=>28-26*(v-min)/(max-min||1))+'"/></svg></td><td>'+(models[k].rsi?.toFixed(1)??"—")+'</td><td>'+(prob<0?'—':'<span class="'+runHealth(prob)+'"><span class="bar"><i style="width:'+pct(prob)+'"></i></span><b>'+pct(prob)+'</b></span>')+'</td><td>'+downsideCell(models[k])+'</td><td>'+(prob<0?'—':pct(base))+'</td><td>'+accuracyCell(models[k])+'</td><td>'+advantageCell(models[k])+'</td></tr>'
  }).join('')||'<tr><td colspan="10" class="emptyScreen">'+($('tableSearch').value?'No matching stocks.':'No stocks yet.')+'</td></tr>'
 }
-function display(k){symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
+function display(k){if(symbol!==k)revealPanel($('history'));symbol=k;$('query').value='';$('results').hidden=true;render();screenRows();window.scrollTo(0,0)}
 for(const b of headers)b.onclick=()=>{
  const key=b.dataset.order
  descending=key===screenSort?!descending:!['stock','downside'].includes(key)
@@ -304,7 +336,7 @@ function advanceReplay(job,immediate=false){
 function paintAccuracy(job){
  const {correct,total,rate,calls}=summarizeAccuracy(job.tests)
  $('accuracyValue').textContent=rate===null?'—':correct+'/'+total
- $('accuracyCount').textContent=total?pct(rate)+' win rate'+(calls===0?' · Only predicted misses':calls===total?' · Only predicted hits':''):'No completed windows'
+ $('accuracyCount').textContent=total?pct(rate)+' correct'+(calls===0?' · No runs predicted':calls===total?' · Run predicted every time':''):'No completed windows'
 }
 function backtest(){
  if(models[symbol].p.length<250)return show('Backtest','<p>At least 250 daily prices are required.</p>')

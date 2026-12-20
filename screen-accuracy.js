@@ -27,7 +27,7 @@ function queueAccuracy(keys,visible){
  // Include unscored stocks even when a numeric accuracy filter currently hides them.
  const pool=/\b(?:accuracy|wins|advantage)\s*[<>=]/i.test($('tableSearch').value)?accuracyUniverse:keys
  const pending=pool.filter(k=>models[k].prob>=0&&!models[k].accuracy)
- $('accuracyProgress').textContent=pending.length?'Counting wins · '+pending.length+' left':''
+ $('accuracyProgress').textContent=pending.length?'Backtesting · '+pending.length+' left':''
  const busy=new Set(replaySlots.map(slot=>slot.job))
  accuracyQueue=[...new Set([...visible,...pending])].map(k=>models[k]).filter(m=>m.prob>=0&&!m.accuracy&&!busy.has(m))
  replaySlots.forEach(runNextAccuracy)

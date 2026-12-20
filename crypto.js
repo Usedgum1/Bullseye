@@ -11,14 +11,27 @@ function cryptoNotice(message=''){
 }
 function showAppPage(page){
  const pages={stocks:'livePage',crypto:'cryptoPage',dividends:'dividendsPage',settings:'preferences',machine:'machine',cryptoMachine:'cryptoMachine'}
+ const panel=$(pages[page])
+ const entering=panel.hidden
  for(const id of Object.values(pages))$(id).hidden=id!==pages[page]
+ if(entering)revealPanel(panel)
  document.body.classList.toggle('inTime',page==='settings'||page==='machine'||page==='cryptoMachine')
  document.body.classList.toggle('inCrypto',page==='crypto'||page==='cryptoMachine')
  document.body.classList.toggle('inDividends',page==='dividends')
  $('overview').classList.toggle('active',page==='stocks')
  $('cryptoTab').classList.toggle('active',page==='crypto')
  $('dividendsTab').classList.toggle('active',page==='dividends')
- $('preferencesTab').classList.toggle('active',page==='settings'||page==='machine'||page==='cryptoMachine')
+ const research=page==='machine'||page==='cryptoMachine'
+ $('preferencesTab').classList.toggle('active',page==='settings')
+ $('researchTab').classList.toggle('active',research)
+ $('researchNav').hidden=!research
+ $('timeTab').setAttribute('aria-pressed',page==='machine')
+ $('cryptoTimeTab').setAttribute('aria-pressed',page==='cryptoMachine')
+ for(const button of document.querySelectorAll('nav>button:not(#upload)')){
+  if(button.classList.contains('active'))button.setAttribute('aria-current','page')
+  else button.removeAttribute('aria-current')
+ }
+
  $('results').hidden=true
  if(page==='machine')loadReplay()
  if(page==='crypto'){renderCrypto();refreshCrypto();refreshCryptoQuote();if(cryptoShort())loadCryptoMinutes().then(()=>{recomputeFive();renderCrypto()})}
@@ -35,7 +48,7 @@ function cryptoStatus(){
  if(cryptoLive){
   const when=new Date(cryptoLive.time).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'UTC',timeZoneName:'short'})
   const age=Math.max(0,Math.round((Date.now()-cryptoLive.time)/1000))
-  return '<span>'+(cryptoLive.live?'Live':'Last trade')+' · '+(age<60?age+'s ago':Math.round(age/60)+'m ago')+'<br>'+when+' · '+cryptoLive.source+(cryptoFailed?'<br>History refresh failed · Saved prices':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCrypto(true)">↻</button>'
+  return '<span>'+(cryptoLive.live?'Live':'Last trade')+' · '+(age<60?age+'s ago':Math.round(age/60)+'m ago')+' · '+cryptoLive.source+'<br>'+when+(cryptoFailed?'<br>History refresh failed · Saved prices':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCrypto(true)">↻</button>'
  }
  if(cryptoFeed){
   const when=new Date(cryptoFeed.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'UTC',timeZoneName:'short'})
@@ -79,7 +92,7 @@ function cryptoWindows(){
 function paintCryptoAccuracy(tests){
  const {correct,total,rate,calls}=summarizeAccuracy(tests)
  $('cryptoWins').textContent=rate===null?'—':correct+'/'+total
- $('cryptoWinCount').textContent=total?pct(rate)+' win rate'+(calls===0?' · Only predicted misses':calls===total?' · Only predicted hits':''):'No completed windows'
+ $('cryptoWinCount').textContent=total?pct(rate)+' correct'+(calls===0?' · No runs predicted':calls===total?' · Run predicted every time':''):'No completed windows'
 }
 function refreshCryptoAccuracy(){
  if(cryptoShort())return refreshFiveAccuracy()
@@ -184,6 +197,10 @@ function renderCrypto(){
  const shown=cryptoLive?.price||p.at(-1)
  $('cryptoQuote').innerHTML='<span class="logo bitcoinLogo">₿</span><div><h1>Bitcoin</h1><small>'+cryptoName()+' · BTC-USD</small></div><div class="price">'+cryptoMoney(shown)+cryptoChange(p,true)+'<small>1D</small></div><small class="date"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'+cryptoStatus()+'</small>'
  updateCryptoGauge()
+ const short=cryptoShort()
+ const forecast=short?cryptoFive:cryptoModel
+ quickRead('cryptoQuick',short?cryptoWindowMin+' min · At or above open':'Chance of +'+cryptoTarget+'% in '+cryptoDays+' days',forecast?.prob)
+ priceFeedback('cryptoQuote',cryptoKey,shown)
  refreshCryptoAccuracy()
  cryptoChart()
 }
@@ -218,6 +235,7 @@ $('cryptoScenario').onchange=e=>{
  else setCryptoHorizon(e.target.value)
 }
 $('cryptoBacktest').onclick=cryptoBacktest
+$('researchTab').onclick=()=>showAppPage(!$('cryptoPage').hidden||!$('cryptoMachine').hidden?'cryptoMachine':'machine')
 $('cryptoTab').onclick=()=>showAppPage('crypto')
 $('overview').onclick=()=>showAppPage('stocks')
 $('cryptoOpenMachine').onclick=()=>showAppPage('cryptoMachine')

@@ -99,9 +99,8 @@ function fiveWindows(rows,mins=cryptoWindowMin||5){
 function fiveNote(est){
  const mins=est?.mins||cryptoWindowMin||5
  if(!est||est.prob<0)return 'The '+mins+'-minute forecast needs recent one-minute Bitcoin prices.'
- const vs=est.current>=est.open?'at or above':'below'
- const align=mins===15?' Quarter-hour windows match Robinhood’s 15-minute Bitcoin markets.':''
- return 'Up if this window finishes <b>at or above</b> the open. Window '+fiveClock(est.start)+'–'+fiveClock(est.end)+'. Open <b>'+cryptoMoney(est.open)+'</b> · now <b>'+cryptoMoney(est.current)+'</b>, '+vs+' the open. Uses one-minute prices. Prediction markets may settle on a different feed.'+align
+ const band=est.current>=est.open?'gain':'loss'
+ return '<span>'+fiveClock(est.start)+' – '+fiveClock(est.end)+'</span><span class="minuteQuotes">Open <b>'+cryptoMoney(est.open)+'</b> · Now <b class="'+band+'">'+cryptoMoney(est.current)+'</b></span>Up means closing at or above the open. Settlement feeds may differ.'
 }
 async function loadCryptoMinutes(force=false){
  if(!force&&cryptoMinutes&&Date.now()-cryptoFiveChecked<20000)return cryptoMinutes

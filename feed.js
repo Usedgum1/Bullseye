@@ -23,19 +23,13 @@ function liveChange(k,full=false){
  const d=price-prev,sign=d>=0?'+':'−'
  return '<span class="'+(d>0?'gain':d<0?'loss':'flat')+'">'+(full?sign+money(Math.abs(d),k)+' (':'')+sign+Math.abs(d/prev*100).toFixed(2)+'%'+(full?')':'')+'</span>'
 }
-function quoteAge(time){
- const sec=Math.max(0,Math.round((Date.now()-time)/1000))
- if(sec<60)return sec+'s ago'
- if(sec<3600)return Math.round(sec/60)+'m ago'
- return new Date(time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
-}
 function statusLabel(k){
  const f=feeds[k],live=liveQuotes[k]
  if(custom.has(k))return rowStamp(k)
  if(live){
   const tag=live.live?(live.session==='pre'?'Live pre-market':live.session==='post'?'Live after hours':'Live'):live.session==='pre'?'Pre-market':live.session==='post'?'After hours':'Last trade'
   const when=new Date(live.time).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'})
-  return '<span>'+tag+' · '+quoteAge(live.time)+'<br>'+when+' · '+live.source+(failed.has(k)?'<br>History refresh failed · Saved prices':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
+  return '<span>'+tag+' · '+live.source+'<br>'+when+(failed.has(k)?'<br>History refresh failed · Saved prices':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
  }
  const info=f?(f.partial?'Provisional · ':'')+new Date(f.asOf).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'<br>'+(f.exchange||'Market data'):rowStamp(k)
  return '<span>'+info+(failed.has(k)?'<br>Refresh failed · Saved prices':!f?' · Checking…':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
@@ -122,9 +116,10 @@ async function refreshCurrent(){
  await refreshQuote(k)
  if(k!==symbol||custom.has(k))return
  if(!old||old.asOf!==feeds[k]?.asOf||old.partial!==feeds[k]?.partial||old.rows.at(-1)[1]!==feeds[k]?.rows.at(-1)[1]||liveQuotes[k])render()
-
- const label=document.querySelector('.date span')
- if(label)label.parentElement.innerHTML=statusLabel(k)
+ else {
+  const label=document.querySelector('#quote .date span')
+  if(label)label.parentElement.innerHTML=statusLabel(k)
+ }
  screenRows()
 }
 function resultsFor(list,term,tail){
@@ -177,7 +172,10 @@ function rankedKeys(){
  $('scanNow').textContent=scanning?'Scanning…':'Scan now'
  $('done').parentElement.hidden=!scanning
  $('done').style.width=(total?100*completed/total:0)+'%'
- const summary=scanning?completed+' / '+total:lastScan?'Updated '+lastScan:'Checking market lists…'
+ const meter=$('done').parentElement
+ if(total)meter.setAttribute('aria-valuenow',Math.round(100*completed/total))
+ else meter.removeAttribute('aria-valuenow')
+ const summary=scanning?(total?completed+' of '+total+' scanned':'Loading market lists…'):lastScan?'Updated '+lastScan:'Checking market lists…'
  const extra=missingLists.length?' · Missing '+missingLists.join(', ').replaceAll('_',' '):''
  const status=problem||(summary+extra+(skipped?' · '+skipped+' skipped':''))
  $('scanStatus').textContent=market?status:''

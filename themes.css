@@ -12,7 +12,10 @@
 html[data-theme=logo]{--accent:#39ff14;background:#000}
 [data-theme=logo] body,[data-theme=logo] header{background:#000;color:#fff}
 [data-theme=logo] article,[data-theme=logo] dialog{background:#0c0c0c;border-color:#242424}
-[data-theme=logo] .search,[data-theme=logo] #upload,[data-theme=logo] #signOut button,[data-theme=logo] select,[data-theme=logo] #tableSearch,[data-theme=logo] #dividendScreen #dividendSearch{background:#0c0c0c;border-color:#2a2a2a;color:#fff}
+[data-theme=logo] .search,[data-theme=logo] #upload,[data-theme=logo] #signOut button,[data-theme=logo] select,[data-theme=logo] #tableSearch,[data-theme=logo] #dividendScreen #dividendSearch,[data-theme=logo] .dividendCalcInput{background:#0c0c0c;border-color:#2a2a2a;color:#fff}
+[data-theme=logo] #dividendCalcMode{background:#0c0c0c}
+[data-theme=logo] #dividendCalcMode button[aria-pressed=true]{background:#39ff14;color:#041204}
+[data-theme=logo] .dividendCalcOut div{background:#0c0c0c;border-color:#242424}
 [data-theme=logo] nav>button.active{color:#39ff14;border-color:#39ff14!important}
 [data-theme=logo] #watch button[aria-pressed=true]{background:#10240c;border-color:#39ff14;color:#fff}
 [data-theme=logo] #period .active,[data-theme=logo] #cryptoPeriod .active{background:#39ff14;color:#041204}
@@ -94,3 +97,255 @@ html[data-theme=black]{--accent:white;background:black}
 
 [data-theme=black] :is(.link,#scanNow:not(:disabled)){background:#ededed;color:#121212}
 [data-theme=black] :is(.link,#scanNow:not(:disabled)):hover{background:white}
+
+/* Shared dashboard finish */
+:root{--muted:#a8aec2;--line:#ffffff16;--panel:#171820;--up:#40dfaa;--down:#ff697c;--tint:color-mix(in srgb,var(--accent) 9%,transparent)}
+[data-theme=logo]{--muted:#acb1b2;--panel:#0e0f10;--up:#63ed88;--down:#ff606b}
+[data-theme=black]{--muted:#b3b3b3;--panel:#101010;--up:#36e28d;--down:#ff6068}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,.price{letter-spacing:-.035em;line-height:1.22}
+h1{font-size:28px}
+h2{font-size:19px;font-weight:650}
+small,footer,.date{color:var(--muted);line-height:1.5}
+::placeholder{color:var(--muted);opacity:.86}
+button,select,input{letter-spacing:-.01em}
+button:focus-visible,select:focus-visible,input:focus-visible,.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dividendCalcInput input:focus,.dividendCalcInput input:focus-visible,.dividendCalcInput:focus-within{outline:none;box-shadow:none}
+:where(button,select):disabled{cursor:default}
+main>footer{font-size:12px;padding:24px 0 36px}
+header{border-color:var(--line)}
+nav #preferencesTab{gap:6px}
+nav #preferencesTab svg{display:none}
+nav #signOut{margin-left:auto}
+body:not(.inTime,.inCrypto,.inDividends) nav #signOut{margin-left:0}
+:is(.inTime,.inCrypto,.inDividends) nav #signOut{margin-left:auto}
+nav .search input{font-size:14px}
+nav .brandLogo{height:40px}
+nav #upload,nav #signOut button{color:var(--muted);font-size:13px}
+nav #results{z-index:8}
+nav #results button{min-height:44px}
+nav #results button small{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:851px){
+ nav{height:70px;display:flex;flex-wrap:nowrap;gap:clamp(14px,1.7vw,28px);padding:0}
+ nav:after{display:none}
+ nav strong{margin-right:2px}
+ nav>button:not(#upload){height:100%;order:0;padding:3px 0 0;font-size:14px}
+ nav .search{flex:0 1 270px;min-width:155px;margin-left:auto}
+ nav .search input{width:100%;min-width:0}
+ nav #upload{margin-left:-8px}
+}
+@media(min-width:851px) and (max-width:1070px){
+ nav #preferencesTab svg{display:block}
+ nav #preferencesTab span,nav kbd,nav #signOut{display:none}
+ nav .search{flex-basis:230px}
+}
+#watch{gap:9px;border-color:var(--line);padding:14px 0}
+#watch>span{font-size:13px;color:var(--muted);letter-spacing:.01em}
+#watch button{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:16px;row-gap:3px;padding:9px 14px;font-weight:600;line-height:1.15;text-align:left;min-width:148px;border:1px solid var(--line);background:var(--panel);border-radius:12px}
+#watch button b{font-size:14px;letter-spacing:.015em}
+#watch button span{font-size:13px;font-weight:600;text-align:right}
+#watch button small{font-size:12px;text-align:right;font-weight:500}
+#watch button svg{width:46px;height:18px;stroke-width:1.65}
+#watch button[aria-pressed=true],html[data-theme] #watch button[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 65%,transparent)}
+#quote,#cryptoQuote,#dividendQuote{gap:14px;margin:20px 0}
+.heroQuote{align-items:center;gap:18px;margin:18px 0 20px;padding:22px 26px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
+:is(#cryptoQuote,#quote,#dividendQuote) .logo{width:52px;height:52px}
+:is(#cryptoQuote,#quote,#dividendQuote) .price{font-size:30px}
+.heroQuote h1{font-size:34px}
+#quote.heroQuote .logo,#cryptoQuote.heroQuote .logo,#dividendQuote.heroQuote .logo{width:60px;height:60px}
+#quote.heroQuote .price,#cryptoQuote.heroQuote .price,#dividendQuote.heroQuote .price{margin-left:auto;font-size:38px}
+:is(#cryptoQuote,#quote,#dividendQuote) .price span{font-size:14px;font-weight:600;letter-spacing:0}
+:is(#cryptoQuote,#quote) .date{max-width:350px;font-size:12px;gap:10px;line-height:1.6}
+.date button{font-size:20px;min-width:32px;min-height:36px;justify-content:center}
+#pin{min-height:32px;min-width:32px;justify-content:center}
+:is(#history,#cryptoHistory,#dividendHistory,#prediction,#cryptoPrediction,#dividendSummary){border-radius:18px;padding:22px}
+.grid{gap:18px}
+#period,#cryptoPeriod,#payoutMode,#researchNav [role=group]{display:flex;background:#0004;border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+:is(#period,#cryptoPeriod,#payoutMode,#researchNav) button{padding:8px 13px;font-size:13px;border-radius:7px;color:var(--muted)}
+html[data-theme] :is(#period,#cryptoPeriod) .active,#payoutMode [aria-pressed=true],#researchNav [aria-pressed=true]{background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}
+#legend,#cryptoLegend{min-height:20px;margin:10px 0;align-items:center}
+#legend small,#cryptoLegend small{color:var(--muted);font-size:12px}
+#runArc,#cryptoArc{transition:stroke-dasharray .38s cubic-bezier(.2,.75,.25,1),stroke .3s}
+#runValue,#cryptoValue{transition:fill .22s}
+[data-theme=logo] .gauge.runMid,[data-theme=logo] #list .runMid,[data-theme=logo] .quickRead .runMid{--runColor:#ffad4a}
+[data-theme=logo] .gauge.runLow,[data-theme=logo] #list .runLow,[data-theme=logo] .quickRead .runLow{--runColor:#ff5967}
+#forecastStats .metric:not(#accuracyRow),#cryptoStats .metric:not(#cryptoAccuracyRow),.payoutMetrics>div{color:var(--muted);font-size:12px}
+#forecastStats b,#cryptoStats b,.payoutMetrics b{color:#f8f8fb}
+#forecastStats,#cryptoStats{margin-bottom:10px}
+#accuracyCount,#cryptoWinCount{font-size:12px;color:var(--muted)}
+#prediction,#cryptoPrediction,#dividendSummary{display:flex;flex-direction:column;align-items:stretch}
+#dividendSummary #viewStock{margin-top:auto}
+#cryptoBacktest,#forecastBacktest{margin-top:auto}
+#cryptoPrediction #cryptoOpenMachine,.quietAction{color:var(--muted);background:transparent;border:1px solid var(--line);padding:11px 15px;border-radius:9px;justify-content:center}
+#cryptoPrediction #cryptoOpenMachine:hover,.quietAction:hover{color:var(--accent);background:var(--tint)}
+#screen,#dividendScreen{margin-top:20px}
+#screen .scanhead,#dividendScreen .scanhead{align-items:center}
+#screen .scanhead small,#dividendScreen .scanhead small,#scanStatus,#dividendStatus,#accuracyProgress{font-size:12px;color:var(--muted)}
+#screen th,#dividendScreen th{background:#ffffff03}
+#screen th button[data-order],#dividendScreen th button{font-weight:550;color:var(--muted)}
+#screen th[aria-sort] button[data-order],#screen th[aria-sort] span,#dividendScreen th[aria-sort] button{color:var(--accent)}
+:is(#screen,#dividendScreen) tbody tr{border-top:1px solid var(--line)}
+:is(#screen,#dividendScreen) tbody tr.selected{background:var(--tint);box-shadow:inset 3px 0 var(--accent)}
+html[data-theme] #screen tr.selected td:first-child{background:color-mix(in srgb,var(--accent) 8%,var(--panel));box-shadow:inset 3px 0 var(--accent)}
+#screen .identity small,#dividendScreen .identity small{color:var(--muted)}
+#screen .progress{height:3px;background:var(--line)}
+#screen .progress i{background:var(--accent)}
+#scanNow,#dividendScan{min-width:96px;justify-content:center}
+#dividendScan:disabled,#scanNow:disabled{color:var(--muted);background:var(--line);border-color:transparent}
+#dividendScan:disabled:before,#scanNow:disabled:before{content:'';width:10px;height:10px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:scanSpin .9s linear infinite}
+@keyframes scanSpin{to{transform:rotate(360deg)}}
+:is(#pageLinks,#dividendPageLinks) [aria-current]{background:var(--tint);color:var(--accent)}
+#pageLinks button,#dividendPageLinks button{min-height:36px}
+#researchNav{display:flex;width:92%;max-width:1320px;margin:28px auto 20px;gap:12px;align-items:center;justify-content:space-between}
+#researchNav [role=group]{background:var(--panel)}
+#researchNav button{min-width:92px;min-height:36px}
+#machine .tmTitle,#cryptoMachine .tmTitle{margin:22px 0 16px}
+#cryptoMachine .tmTitle p{font-size:14px;color:var(--muted)}
+#machine .labTabs{gap:5px}
+#machine .labTabs button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+#preferences{padding-top:28px}
+#preferences article{margin-top:16px}
+#preferences .preferenceRow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+#preferences p:empty{display:none}
+#preferences .preferenceRow p{margin:5px 0 0;color:var(--muted)}
+#preferences .themeOptions .sample{height:82px}
+#preferences .themeOptions button{border-color:var(--line);background:#ffffff03}
+#preferences .themeOptions button[aria-pressed=true]{border-color:var(--accent)}
+#modal{border:1px solid var(--line);border-radius:18px;line-height:1.5}
+#modal::backdrop{background:#000a;backdrop-filter:blur(4px)}
+#modal .metric{gap:14px}
+#modal .metric b{text-align:right}
+.quickRead{display:none}
+@media(hover:hover){
+ :is(#watch,nav) button:not(:disabled):hover{color:var(--accent)}
+ #watch button:hover{border-color:var(--accent)}
+ :is(#screen,#dividendScreen) tbody tr:is(:hover,:focus-within){background:var(--tint)}
+ html[data-theme] #screen tbody tr:hover td:first-child{background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+ :is(#screen,#dividendScreen) .identity:hover{color:var(--accent)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .link:active,.quietAction:active,#watch button:active,#scanNow:active{transform:scale(.98)}
+ #modal[open]{animation:sheetIn .16s ease-out}
+ @keyframes sheetIn{from{opacity:.5;transform:translateY(6px)}}
+}
+@media(max-width:1100px){
+ .grid{gap:14px}
+ :is(#history,#cryptoHistory,#dividendHistory,#prediction,#cryptoPrediction,#dividendSummary){padding:16px}
+ :is(#history,#cryptoHistory) .row{flex-wrap:wrap;gap:8px}
+ :is(#period,#cryptoPeriod) button{padding-inline:9px}
+ #watch>span{display:none}
+}
+@media(max-width:850px){
+ nav{grid-template-columns:auto 1fr 1fr 1.34fr 1.3fr 40px;gap:5px;padding:6px 0 9px}
+ nav #preferencesTab span,nav #signOut,nav #upload svg{display:none}
+ nav #preferencesTab svg{display:block;width:20px;height:20px}
+ nav .search{grid-column:1/5}
+ nav #upload{grid-column:5/7}
+ nav .brandLogo{height:29px}
+ nav>button:not(#upload){font-size:14px}
+ nav .search input{font-size:16px}
+ #watch{padding:10px 0;gap:7px}
+ #watch button{column-gap:10px;min-width:134px;padding:8px 10px}
+ #watch button small{font-size:11px}
+ #watch button b,#watch button span{font-size:13px}
+ #quote,#cryptoQuote,#dividendQuote{gap:6px 10px;margin:14px 0 8px}
+ :is(#cryptoQuote,#quote,#dividendQuote) .logo{width:42px;height:42px;border-radius:11px}
+ :is(#cryptoQuote,#quote,#dividendQuote) .price{font-size:24px;gap:8px}
+ .heroQuote{gap:10px 12px;margin:12px 0 14px;padding:16px}
+ .heroQuote h1{font-size:24px}
+ #quote.heroQuote .logo,#cryptoQuote.heroQuote .logo,#dividendQuote.heroQuote .logo{width:46px;height:46px}
+ #quote.heroQuote .price,#cryptoQuote.heroQuote .price,#dividendQuote.heroQuote .price{font-size:26px;margin-left:auto}
+ :is(#cryptoQuote,#quote,#dividendQuote) .price span{font-size:13px}
+ :is(#cryptoQuote,#quote) .date{max-width:none;width:100%;margin:0;font-size:12px;line-height:1.45}
+ .date button,#pin{min-width:40px;min-height:40px}
+ #cryptoQuote h1,#quote h1,#dividendQuote h1{font-size:22px}
+ .quickRead{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0 0 12px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:#eee;font-size:13px;text-align:left}
+ .quickRead b{margin-left:auto;font-size:17px;white-space:nowrap}
+ .quickRead span:last-child{color:var(--muted);font-size:22px;line-height:1}
+ #prediction,#cryptoPrediction,#dividendSummary{scroll-margin-top:12px}
+ :is(#period,#cryptoPeriod) button{min-height:40px}
+ #pageLinks button,#dividendPageLinks button,.quietAction{min-height:44px}
+ #researchNav{margin:20px auto 14px}
+ #researchNav h1,#preferences h1{font-size:24px}
+ #researchNav button{min-width:70px;padding:7px 10px;min-height:40px}
+ #machine .labTabs button{min-height:44px}
+ #preferences{padding-top:20px}
+ #preferences .themeOptions .sample{height:58px}
+ #screen .filters,#dividendScreen .filters{gap:6px}
+ #screen #tableSearch,#dividendScreen #dividendSearch{font-size:16px;width:0;min-width:0}
+ #scanNow,#dividendScan{padding-inline:9px;font-size:13px}
+ #screen .actions,#dividendScreen .actions{gap:6px}
+ .phoneSort select{font-size:16px}
+ #screen .scanhead,#dividendScreen .scanhead{gap:10px}
+}
+@media(max-width:650px){
+ nav{gap:3px;grid-template-columns:auto 1fr 1fr 1.34fr 1.3fr 36px}
+ nav>button:not(#upload){font-size:clamp(12px,3.4vw,14px)}
+ nav .brandLogo{height:24px}
+ nav .search{grid-column:1/6;margin-right:44px}
+ nav #upload{grid-column:6;min-width:72px;justify-self:end}
+ #quote,#dividendQuote,#cryptoQuote{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 9px}
+ .heroQuote{padding:14px 12px;margin:10px 0 12px}
+ #quote.heroQuote .price,#cryptoQuote.heroQuote .price,#dividendQuote.heroQuote .price{margin-left:0}
+ #quote>div:nth-child(2),#cryptoQuote>div:nth-child(2),#dividendQuote>div:nth-child(2){min-width:0;max-width:none}
+ :is(#quote,#cryptoQuote,#dividendQuote)>div:nth-child(2)>small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:12px}
+ :is(#quote,#cryptoQuote,#dividendQuote) .price{width:auto;font-size:21px;display:grid;grid-template-columns:auto auto;justify-items:end;gap:3px 5px;line-height:1.2}
+ :is(#quote,#cryptoQuote,#dividendQuote) .price span{grid-column:1/3;grid-row:2;line-height:1.25;padding:3px 6px;font-size:12px}
+ :is(#quote,#cryptoQuote,#dividendQuote) .price small{grid-column:2;grid-row:1;font-size:11px;color:var(--muted)}
+ :is(#quote,#cryptoQuote) .date,#reviewPayout{grid-column:1/-1}
+ :is(#quote,#cryptoQuote) .date{margin-top:2px}
+ :is(#history,#cryptoHistory,#dividendHistory,#prediction,#cryptoPrediction,#dividendSummary){padding:14px}
+ h2{font-size:17px}
+ :is(#period,#cryptoPeriod) button{padding-inline:4px}
+ #screen th button[data-order],#dividendScreen th button{font-size:12px}
+ #screen .filters #runEdit{font-size:12px}
+ #screen .filters select{font-size:13px}
+ #screen .filters select,#runEdit{flex-basis:45%;min-width:0}
+ #screen .identity,#dividendList .identity{font-size:13px}
+ #dividendScreen .filters label{font-size:12px}
+ #dividendScreen .filters select{font-size:13px}
+ #screen .scanhead small,#dividendScreen .scanhead small{font-size:12px}
+}
+@media(max-width:370px){
+ nav .brandLogo{height:20px}
+ nav{gap:2px;grid-template-columns:auto 1fr 1fr 1.34fr 1.3fr 30px}
+ nav>button:not(#upload){font-size:11.5px}
+ #quote h1,#cryptoQuote h1,#dividendQuote h1{font-size:18px}
+ :is(#quote,#cryptoQuote,#dividendQuote) .logo{width:34px;height:34px}
+ :is(#quote,#cryptoQuote,#dividendQuote) .price{font-size:18px}
+ .heroQuote{padding:12px}
+ .heroQuote h1{font-size:20px}
+ #quote.heroQuote .logo,#cryptoQuote.heroQuote .logo,#dividendQuote.heroQuote .logo{width:36px;height:36px}
+ #quote.heroQuote .price,#cryptoQuote.heroQuote .price,#dividendQuote.heroQuote .price{font-size:20px}
+ #pin{min-width:26px}
+ #screen th button[data-order],#dividendScreen th button{font-size:11px}
+ #screen #scope,#screen #runEdit{flex-basis:100%}
+ #researchNav button{min-width:60px}
+ #preferences .themeOptions button{font-size:12px}
+}
+
+#cryptoFiveNote{font-size:12px;color:var(--muted);line-height:1.55;margin:12px 0 0}
+#cryptoFiveNote span{display:block}
+#cryptoFiveNote .minuteQuotes{margin:5px 0;color:#f5f5fa;font-size:13px}
+#watch button svg{opacity:.88;color:var(--muted)}
+#watch button[aria-pressed=true] svg{color:var(--accent)}
+#screen .accuracySample{color:var(--muted)}
+#screen .identity,#dividendList .identity{font-weight:650}
+#screen td,#dividendScreen td{border-top:1px solid #ffffff12}
+#list tr:hover .identity,#dividendList tr:hover .identity{color:var(--accent)}
+#screen .filters label:focus-within,#dividendScreen .filters label:focus-within{color:var(--accent)}
+#screen .rank,#dividendScreen .rank{font-weight:400;color:var(--muted)}
+#screen th button[data-order],#dividendScreen th button{min-height:32px}
+@media(max-width:850px){
+ #screen th button[data-order],#dividendScreen th button{min-height:44px}
+ #dividendQuick b{font-size:15px}
+ #screen .filters #accuracyProgress{margin-left:auto}
+ .quickRead{font-weight:500}
+}
+@media(max-width:370px){
+ .quickRead{padding-inline:10px;gap:6px;font-size:12px}
+ #dividendQuick b{font-size:14px}
+ #screen th button[data-order],#dividendScreen th button{font-size:11px}
+ #scanNow,#dividendScan{min-width:84px}
+ #scanNow:disabled:before,#dividendScan:disabled:before{display:none}
+}

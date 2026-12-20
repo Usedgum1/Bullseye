@@ -426,6 +426,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 }
 /* Dividend dashboard */
 #dividendQuote{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0}
+.heroQuote{display:flex;align-items:center;flex-wrap:wrap}
 #dividendQuote .price span{font-size:15px;letter-spacing:0}
 #reviewPayout{margin-left:auto;color:var(--accent)}
 #dividendDetail .grid>*{min-width:0}
@@ -450,6 +451,22 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 .payoutMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 18px;font-size:12px}
 .payoutMetrics div+div{border-left:1px solid #ffffff20}
 .payoutMetrics b{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere}
+#dividendCalc{margin-top:20px}
+#dividendCalc .dividendCalcHead{align-items:flex-start;gap:12px;flex-wrap:wrap}
+#dividendCalc h2{margin:0}
+#dividendCalcStock{display:block;margin-top:6px;color:var(--muted,#a3a9c0)}
+#dividendCalcMode{display:flex;padding:3px;background:#101119;border-radius:9px;gap:2px}
+#dividendCalcMode button{padding:8px 12px;border-radius:7px;min-height:36px}
+#dividendCalcMode button[aria-pressed=true]{background:var(--accent);color:#041204}
+.dividendCalcField{display:block;margin:16px 0 12px;font-size:14px;color:#c8c8c8}
+.dividendCalcInput{display:flex;align-items:center;gap:8px;margin-top:6px;border:1px solid #393b50;border-radius:9px;background:#11121b;padding:0 12px;max-width:280px}
+.dividendCalcInput span{color:#a3a9c0}
+.dividendCalcInput input,.dividendCalcInput input:focus,.dividendCalcInput input:focus-visible{width:100%;border:0;background:transparent;padding:10px 0;outline:none;box-shadow:none;font-size:16px}
+.dividendCalcOut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dividendCalcOut div{background:#11121b;border:1px solid #2a2a2a;border-radius:12px;padding:12px}
+.dividendCalcOut small{display:block;color:#a3a9c0;font-size:12px}
+.dividendCalcOut b{display:block;margin-top:6px;font-size:18px}
+.dividendCalcNote{margin:12px 0 0;color:#a3a9c0;font-size:13px;line-height:1.45}
 #dividendScreen{margin-top:20px;padding:0;overflow:hidden}
 #dividendScreen .scanhead small{margin:0}
 #dividendHistory,#dividendSummary,#dividendScreen{border-radius:16px}
@@ -490,7 +507,10 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #dividendScreen label{display:flex;align-items:center}
  #dividendHelp{width:40px;height:40px}
  #dividendHistory .row{flex-direction:row;align-items:center}
- #dividendHistory,#dividendSummary{padding:14px}
+ #dividendHistory,#dividendSummary,#dividendCalc{padding:14px}
+ #dividendCalcOut{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dividendCalcInput{max-width:none}
+ #dividendCalcMode button{min-height:44px}
  #dividendStatus{margin:0}
  #dividendScreen .scanhead,#dividendScreen .filters,#dividendScreen .phoneSort{padding:0 12px 12px}
  #dividendScreen .scanhead{padding-top:14px}
@@ -523,3 +543,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #dividendScreen .filters{font-size:12px}
  #payoutMode button{font-size:13px;padding:6px 8px}
 }
+[data-hint]{cursor:help}
+th [data-hint],.metric[data-hint],.tmMetrics [data-hint],.payoutMetrics [data-hint],.dividendCalcOut [data-hint],h2[data-hint],label[data-hint],.filters label[data-hint]{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1px}
+#hintTip{position:fixed;z-index:80;max-width:min(320px,calc(100vw - 16px));padding:9px 11px;border:1px solid #48495a;border-radius:10px;background:#171820;color:#f5f5fc;font-size:13px;font-weight:500;line-height:1.4;box-shadow:0 8px 24px #0006;pointer-events:none}
+#hintTip[hidden]{display:none}
