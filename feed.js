@@ -41,7 +41,7 @@ function statusLabel(k){
  return '<span>'+info+(failed.has(k)?'<br>Refresh failed · Saved prices':!f?' · Checking…':'')+'</span><button aria-label="Refresh quote" title="Refresh quote" onclick="refreshCurrent()">↻</button>'
 }
 async function api(path){
- const response=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(path.startsWith('minutes')?28000:14000)})
+ const response=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(path.startsWith('minutes')?28000:path.startsWith('dividends')?120000:14000)})
  const data=await response.json()
  if(!response.ok)throw Error(data.error||'Market data is unavailable.')
  return data

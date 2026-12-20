@@ -10,16 +10,19 @@ function cryptoNotice(message=''){
  el.textContent=message;el.hidden=!message
 }
 function showAppPage(page){
- const pages={stocks:'livePage',crypto:'cryptoPage',settings:'preferences',machine:'machine',cryptoMachine:'cryptoMachine'}
+ const pages={stocks:'livePage',crypto:'cryptoPage',dividends:'dividendsPage',settings:'preferences',machine:'machine',cryptoMachine:'cryptoMachine'}
  for(const id of Object.values(pages))$(id).hidden=id!==pages[page]
  document.body.classList.toggle('inTime',page==='settings'||page==='machine'||page==='cryptoMachine')
  document.body.classList.toggle('inCrypto',page==='crypto'||page==='cryptoMachine')
+ document.body.classList.toggle('inDividends',page==='dividends')
  $('overview').classList.toggle('active',page==='stocks')
  $('cryptoTab').classList.toggle('active',page==='crypto')
+ $('dividendsTab').classList.toggle('active',page==='dividends')
  $('preferencesTab').classList.toggle('active',page==='settings'||page==='machine'||page==='cryptoMachine')
  $('results').hidden=true
  if(page==='machine')loadReplay()
  if(page==='crypto'){renderCrypto();refreshCrypto();refreshCryptoQuote();if(cryptoShort())loadCryptoMinutes().then(()=>{recomputeFive();renderCrypto()})}
+ if(page==='dividends')loadDividends()
  if(page==='cryptoMachine')loadCryptoReplay()
  window.scrollTo(0,0)
 }

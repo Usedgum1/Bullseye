@@ -51,7 +51,9 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 @media(max-width:600px){.filters,#scanStatus{padding:0 12px 12px}.filters{gap:8px}nav{gap:9px 12px}nav>button:not(#upload){font-size:13px}.rank{display:none}.filters select,#runEdit{font-size:12px;padding-left:8px}.filters select{padding-right:30px}}
 @media(max-width:390px){nav{gap:8px}.filters{gap:6px}nav>button:not(#upload){font-size:12px}}
 [hidden]{display:none!important}
-.inTime .search,.inTime #upload,.inTime #test,.inCrypto .search,.inCrypto #upload{display:none}
+.inTime .search,.inTime #upload,.inTime #test,.inCrypto .search,.inCrypto #upload,.inDividends .search,.inDividends #upload{display:none}
+
+.flag{color:#f6be69;margin-left:6px}
 .tmTitle,.tmBar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .tmTitle{margin:34px 0 24px}.tmTitle h1{font-size:32px}.tmTitle p,.tmBar p,.tmEmpty p{margin-top:7px;color:#b3b8cd;line-height:1.55}
 #rules,#machine a,#tmNote button{color:#b9abff}
@@ -125,12 +127,12 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #screen th button{font-size:13px;margin-left:auto;gap:4px}
 #screen th:first-child button{margin-left:0}
 #screen th span{color:#86899e}#screen [aria-sort] button,#screen [aria-sort] span,#filterHelp{color:#b8a8ff}
-#pageBar,#pageLinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#pageBar{padding:16px 20px;justify-content:space-between;color:#abb1c9;font-size:13px;border-top:1px solid #303140}
-#pageLinks button{padding:8px;min-width:30px;justify-content:center;border-radius:7px}
-#pageLinks button:hover,#pickGrid button:hover{background:#29283c}
-#pageLinks button:disabled{opacity:.45}
-#pageLinks [aria-current],#pickGrid button[aria-pressed=true]{background:#423573;color:white}
+#pageBar,#pageLinks,#dividendPageBar,#dividendPageLinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#pageBar,#dividendPageBar{padding:16px 20px;justify-content:space-between;color:#abb1c9;font-size:13px;border-top:1px solid #303140}
+#pageLinks button,#dividendPageLinks button{padding:8px;min-width:30px;justify-content:center;border-radius:7px}
+#pageLinks button:hover,#dividendPageLinks button:hover,#pickGrid button:hover{background:#29283c}
+#pageLinks button:disabled,#dividendPageLinks button:disabled{opacity:.45}
+#pageLinks [aria-current],#dividendPageLinks [aria-current],#pickGrid button[aria-pressed=true]{background:#423573;color:white}
 #screen .emptyScreen{text-align:center;padding:30px;white-space:normal}
 #firstMode{grid-column:auto}
 .pickNote,.pickInfo{padding:14px 22px;color:#b9bed3;font-size:14px;line-height:1.65}
@@ -138,7 +140,7 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 #pickGrid td:not(:first-child){padding:3px}
 #pickGrid button{padding:10px 12px;width:100%;justify-content:flex-end;border-radius:7px;color:#eeeaff}
 #pickGrid small{color:#b2b6cf;font-weight:400}
-@media(max-width:680px){#pageBar{justify-content:center;padding:12px}#pageLinks{gap:2px}#pageLinks button{min-width:24px;padding:7px 5px;font-size:13px}#tableSearch{flex:1;min-width:140px}#screen .actions{width:100%}#pickGrid button{flex-direction:column;gap:3px;padding:6px}}
+@media(max-width:680px){#pageBar,#dividendPageBar{justify-content:center;padding:12px}#pageLinks,#dividendPageLinks{gap:2px}#pageLinks button,#dividendPageLinks button{min-width:24px;padding:7px 5px;font-size:13px}#tableSearch{flex:1;min-width:140px}#screen .actions{width:100%}#pickGrid button{flex-direction:column;gap:3px;padding:6px}}
 
 #riskView .tmMetrics{grid-template-columns:repeat(4,1fr)}
 #riskView summary{cursor:pointer;color:var(--accent);padding:14px 24px}
@@ -324,15 +326,15 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #plot,#cryptoPlot,#rsiPanel,#cryptoRsi{touch-action:pan-y pinch-zoom;user-select:none;-webkit-touch-callout:none}
 }
 @media(max-width:850px){
- nav{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
+ nav{display:grid;grid-template-columns:auto 1fr 1fr 1.4fr 1.15fr;gap:6px;padding:8px 0}
  nav:after,nav kbd,#signOut{display:none} /* Account remains in Settings */
  nav>button:not(#upload){order:0;justify-content:center;font-size:14px;min-height:44px;padding:3px 0 0}
  nav .brandLogo{height:36px;width:auto}
- nav .search{grid-column:1/4;order:1;margin:0;min-width:0;min-height:44px}
+ nav .search{grid-column:1/5;order:1;margin:0;min-width:0;min-height:44px}
  nav #upload{order:2;justify-content:center;min-height:44px;padding:0 4px;margin:0;gap:5px}
  nav .search input,#screen #tableSearch{min-width:0;font-size:16px}
  nav #results{left:0;right:auto;width:min(92vw,420px);max-height:min(42dvh,330px)}
- #results button,#watch button,#pin,.date button,.link,#dismiss,#scanNow,#runEdit,#scope,#tableSearch,#pageLinks button,#scenario select,#cryptoScenario select{min-height:44px}
+ #results button,#watch button,#pin,.date button,.link,#dismiss,#scanNow,#runEdit,#scope,#tableSearch,#pageLinks button,#dividendPageLinks button,#scenario select,#cryptoScenario select{min-height:44px}
  #pin,.date button,#dismiss{min-width:44px;justify-content:center}
  #watch{padding:10px 0;scroll-snap-type:x proximity}
  #watch button{scroll-snap-align:start}
@@ -358,10 +360,10 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
 @media(max-width:1080px){
  .phoneSort{display:flex;align-items:center;padding:0 12px 12px;gap:8px;font-size:14px}
  .phoneSort select{margin:0;min-width:0;flex:1;height:44px;font-size:16px;padding-left:9px}
- #reverseSort{border:1px solid #383b4b;border-radius:9px;font-size:21px;justify-content:center;width:44px;height:44px}
+ #reverseSort,#dividendReverse{border:1px solid #383b4b;border-radius:9px;font-size:21px;justify-content:center;width:44px;height:44px}
  #screen th button[data-order]{min-height:44px;gap:2px}
  #screen th{padding-block:2px}
- #pageLinks button{min-width:36px}
+ #pageLinks button,#dividendPageLinks button{min-width:36px}
 }
 @media(max-width:650px){
  #quote .price,#cryptoQuote .price{width:100%;font-size:clamp(20px,5.9vw,26px);gap:8px}
@@ -395,9 +397,9 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #screen tr>:is(td,th):last-child,#screen tr>:nth-child(6){padding-right:9px}
  #screen th button[data-order]{font-size:12px}
  #screen .identity{font-size:13px}
- #pageLinks{justify-content:center}
- #pageLinks button:not(:first-child,:last-child,[aria-current]),#pageLinks span{display:none}
- #pageLinks button{padding-inline:14px}
+ #pageLinks,#dividendPageLinks{justify-content:center}
+ #pageLinks button:not(:first-child,:last-child,[aria-current]),#pageLinks span,#dividendPageLinks button:not(:first-child,:last-child,[aria-current]),#dividendPageLinks span{display:none}
+ #pageLinks button,#dividendPageLinks button{padding-inline:14px}
 }
 @media(max-width:370px){
  nav #upload svg{display:none}
@@ -421,4 +423,103 @@ dialog{background:#191a24;box-shadow:0 24px 96px #0008}dialog input,select{backg
  #screen tr>:nth-child(4) svg{width:66px;height:auto}
  .tmTitle h1,#machine .tmTitle h1{font-size:24px}
  .tmTitle button,.labTabs button{min-height:42px}
+}
+/* Dividend dashboard */
+#dividendQuote{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0}
+#dividendQuote .price span{font-size:15px;letter-spacing:0}
+#reviewPayout{margin-left:auto;color:var(--accent)}
+#dividendDetail .grid>*{min-width:0}
+#dividendHistory,#payoutChart{display:flex;flex-direction:column;gap:14px}
+#dividendHistory .row{flex-wrap:wrap;gap:10px}
+#payoutMode{display:flex;padding:3px;gap:3px;border-radius:10px;background:#101119}
+#payoutMode button{padding:8px 14px;border-radius:7px}
+#payoutMode [aria-pressed=true]{background:var(--accent);color:#101119}
+#payoutChart{flex:1}
+.payoutBars{display:flex;flex:1;height:210px;min-height:175px;align-items:stretch;overflow:auto;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),#ffffff14 calc(25% - 1px) 25%) top / 100% calc(100% - 32px) no-repeat}
+.payoutBars button{flex:1;min-width:42px;flex-direction:column;justify-content:flex-end;gap:0;font-size:12px}
+.payoutBars i{flex:none;max-width:64px;width:64%;min-height:2px;border-radius:6px 6px 0 0;background:linear-gradient(var(--accent),transparent 145%);opacity:.55}
+.payoutBars span{height:32px;flex:none;padding-top:9px}
+.payoutBars [aria-pressed=true] i{opacity:1}
+.payoutBars [aria-pressed=true] span{color:var(--accent)}
+#payoutReadout{display:flex;justify-content:space-between;font-size:14px;gap:6px;flex-wrap:wrap}
+#payoutTable{max-height:312px}
+#payoutTable :is(td,th){padding:12px}
+#dividendSummary{text-align:center}
+#dividendSummary .gauge{max-width:245px}
+#dividendSummary .gauge g{fill:none}
+.payoutMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 18px;font-size:12px}
+.payoutMetrics div+div{border-left:1px solid #ffffff20}
+.payoutMetrics b{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere}
+#dividendScreen{margin-top:20px;padding:0;overflow:hidden}
+#dividendScreen .scanhead small{margin:0}
+#dividendHistory,#dividendSummary,#dividendScreen{border-radius:16px}
+#dividendScreen th{background:#14151e}
+#dividendScreen table{font-variant-numeric:tabular-nums}
+#dividendScreen .filters input{width:19px;height:19px;margin:0}
+#dividendScreen .scanhead{flex-wrap:wrap;gap:12px;padding:18px 22px 14px}
+#dividendScreen .scanhead>div:first-child{display:flex;align-items:baseline;gap:5px 14px;flex-wrap:wrap}
+#dividendScreen .filters{padding:0 22px 16px}
+#dividendStatus{margin-left:auto}
+#dividendScan{width:auto;margin:0;padding:9px 14px}
+#dividendHelp{border:1px solid #ffffff35;border-radius:50%;width:30px;height:30px;justify-content:center;color:var(--accent)}
+#dividendScreen #dividendSearch{border:1px solid #393b50;border-radius:9px;width:230px;background:#11121b;font-size:14px;padding:9px 12px}
+#dividendScreen :is(th,td){display:table-cell;padding:12px 10px;white-space:nowrap}
+#dividendScreen :is(th,td):first-child{padding-left:22px}
+#dividendScreen :is(th,td):last-child{padding-right:22px}
+#dividendScreen th button{font-size:13px;gap:4px;text-align:right;line-height:1.25;margin-left:auto;white-space:normal}
+#dividendScreen th:first-child button{margin:0}
+#dividendScreen th:not([aria-sort]) span{opacity:.45}
+#dividendScreen th[aria-sort] button{color:var(--accent)}
+#dividendList .identity small{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#dividendList tr[data-key]{cursor:pointer}
+#dividendList tr.selected{background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 3px 0 var(--accent)}
+#dividendList .emptyScreen{text-align:center;padding:28px}
+@media(max-width:1280px){
+ #dividendList .identity small{display:none}
+}
+@media(max-width:1080px){
+ #dividendScreen tr>:nth-child(n+5):not(.extra){display:none}
+ #dividendScreen .phoneSort{padding-inline:22px}
+ #dividendScreen th button{min-height:44px}
+ #dividendScreen th{padding-block:3px}
+}
+@media(max-width:850px){
+ #dividendScreen .actions{width:100%;gap:6px;flex-wrap:nowrap}
+ #dividendScreen #dividendSearch{flex:1;min-width:0;font-size:16px}
+ #dividendScan,#dividendScreen input[type=search],#dividendFloor,#dividendScreen label,#payoutMode button{min-height:44px}
+ #dividendScreen label{display:flex;align-items:center}
+ #dividendHelp{width:40px;height:40px}
+ #dividendHistory .row{flex-direction:row;align-items:center}
+ #dividendHistory,#dividendSummary{padding:14px}
+ #dividendStatus{margin:0}
+ #dividendScreen .scanhead,#dividendScreen .filters,#dividendScreen .phoneSort{padding:0 12px 12px}
+ #dividendScreen .scanhead{padding-top:14px}
+ #dividendQuote{gap:9px;margin:15px 0}
+ #dividendQuote .logo{width:44px;height:44px}
+ #dividendQuote>div:nth-child(2){max-width:calc(100% - 56px)}
+}
+@media(max-width:650px){
+ #dividendScreen tr>:nth-child(4):not(.extra),#dividendList .logo{display:none}
+ #dividendScreen tr>:is(td,th){padding-inline:5px;font-size:13px}
+ #dividendScreen tr>:first-child{padding-left:10px}
+ #dividendScreen th button{font-size:12px;gap:2px}
+ #dividendList .rank{display:none}
+ #dividendList .identity{font-size:13px;min-height:32px;gap:3px}
+ #dividendScreen .filters{gap:5px 10px}
+ #dividendScreen .filters label{font-size:13px}
+ #dividendFloor{font-size:14px}
+ #dividendQuote .price{width:100%;font-size:23px}
+ #dividendQuote .price span{font-size:13px}
+ #payoutMode button{padding:6px 10px}
+ .payoutMetrics b{font-size:15px}
+}
+@media(max-width:420px){
+ nav{gap:3px}
+ nav .brandLogo{height:27px}
+ nav>button:not(#upload){font-size:clamp(12px,3.4vw,14px)}
+ nav #upload svg{display:none}
+ #dividendScreen tr>:is(td,th){padding-inline:4px}
+ #dividendScreen th button{font-size:11px}
+ #dividendScreen .filters{font-size:12px}
+ #payoutMode button{font-size:13px;padding:6px 8px}
 }

@@ -12,7 +12,7 @@
 html[data-theme=logo]{--accent:#39ff14;background:#000}
 [data-theme=logo] body,[data-theme=logo] header{background:#000;color:#fff}
 [data-theme=logo] article,[data-theme=logo] dialog{background:#0c0c0c;border-color:#242424}
-[data-theme=logo] .search,[data-theme=logo] #upload,[data-theme=logo] #signOut button,[data-theme=logo] select,[data-theme=logo] #tableSearch{background:#0c0c0c;border-color:#2a2a2a;color:#fff}
+[data-theme=logo] .search,[data-theme=logo] #upload,[data-theme=logo] #signOut button,[data-theme=logo] select,[data-theme=logo] #tableSearch,[data-theme=logo] #dividendScreen #dividendSearch{background:#0c0c0c;border-color:#2a2a2a;color:#fff}
 [data-theme=logo] nav>button.active{color:#39ff14;border-color:#39ff14!important}
 [data-theme=logo] #watch button[aria-pressed=true]{background:#10240c;border-color:#39ff14;color:#fff}
 [data-theme=logo] #period .active,[data-theme=logo] #cryptoPeriod .active{background:#39ff14;color:#041204}
