@@ -80,7 +80,7 @@ function showDividend(key,scroll=true){
  $('payoutChart').innerHTML=events.length?info+'<div class="payoutBars">'+events.map(([d,v],i)=>
   '<button aria-label="'+date(d)+' $'+v.toFixed(4)+'" aria-pressed="'+(i===events.length-1)+'"><i style="height:calc((100% - 32px) * '+v/peak+')"></i><span>'+date(d,{month:'short'})+'</span></button>').join('')+'</div><div id="payoutReadout" aria-live="polite"></div>':'<p>No cash dividends in the last 12 months.</p>'
  const bars=$('payoutChart').querySelectorAll('button')
- if(bars.length)bars[0].parentElement.scrollLeft=bars[0].parentElement.scrollWidth
+ if(bars.length&&!$('payoutChart').hidden)bars[0].parentElement.scrollLeft=bars[0].parentElement.scrollWidth
  function inspect(i){
   const [d,v]=events[i]
   bars.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
@@ -108,6 +108,7 @@ async function loadDividends(force=false){
  renderDividends()
  try{
   const data=await api('dividends'+(force?'?fresh=1':''))
+  if(!data.rows.length&&data.missing?.length)throw Error('No dividend data available')
   const prior=dividendData?.rows.find(r=>r.key===dividendPick)
   if(!force&&prior&&!data.rows.some(r=>r.key===prior.key))data.rows.push(prior)
   dividendData=data
@@ -153,6 +154,8 @@ $('payoutMode').onclick=e=>{
  const list=e.target===$('payoutMode').lastElementChild
  $('payoutChart').hidden=list
  $('payoutTable').hidden=!list
+ const bars=$('payoutChart').querySelector('.payoutBars')
+ if(!list&&bars)bars.scrollLeft=bars.scrollWidth
  for(const b of $('payoutMode').children)b.setAttribute('aria-pressed',b===e.target)
 }
 $('dividendsTab').onclick=()=>showAppPage('dividends')
